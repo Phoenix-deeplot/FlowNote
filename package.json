@@ -1,0 +1,19 @@
+{
+  "name": "flownote",
+  "version": "2.9.1",
+  "private": true,
+  "description": "流记 · FlowNote — 单一记录流 + PDF/Word/Excel 解析 + 0-Token 成卡 + 英语 FSRS + MCP 跨端个人 AI 知识系统",
+  "scripts": {
+    "install:all": "npm --prefix apps/server install && npm --prefix apps/web install",
+    "dev:server": "node --watch apps/server/src/index.ts",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/web run build",
+    "start": "node apps/server/src/index.ts",
+    "db:migrate:cf": "npx wrangler d1 execute zhitree-db --remote --file=migrations/0001_init.sql",
+    "deploy:cf": "npm run build && npm run db:migrate:cf && npx wrangler deploy",
+    "deploy:vercel": "npm run build && vercel --prod",
+    "build:apk": "build-android-apk.bat",
+    "release:sync": "node scripts/sync-release-docs.mjs",
+    "check": "npm --prefix apps/server run typecheck && npm --prefix apps/web run typecheck && npm --prefix apps/web run build && python -m py_compile agent/sync.py agent/mcp_bridge.py agent/asr_local.py"
+  }
+}

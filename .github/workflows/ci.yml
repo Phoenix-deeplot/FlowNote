@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Enforce zero node: imports in Worker-shared server modules
+        run: |
+          if grep -En "from ['\"]node:|import\(['\"]node:" \
+            apps/server/src/db.ts \
+            apps/server/src/d1-driver.ts \
+            apps/server/src/docParser.ts \
+            apps/server/src/settings.ts \
+            apps/server/src/extractor.ts \
+            apps/server/src/llm.ts \
+            apps/server/src/pipeline.ts \
+            apps/server/src/mcp.ts \
+            apps/server/src/routes.ts \
+            apps/server/src/worker.ts \
+            apps/server/src/fsrs.ts \
+            apps/server/src/sse.ts; then
+            echo "ERROR: node: import found in Worker-shared module"
+            exit 1
+          fi
+          echo "OK: 0 node: imports"
+
+      - name: Install dependencies
+        run: npm run install:all
+
+      - name: Typecheck server & build web
+        run: |
+          npm --prefix apps/server run typecheck
+          npm --prefix apps/web run build
+
+      - name: Syntax check Python agents
+        run: python -m py_compile agent/sync.py agent/mcp_bridge.py agent/asr_local.py

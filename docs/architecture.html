@@ -1,0 +1,3459 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>流记 · FlowNote — 产品使用 · 前后端架构 · 实时联动 Demo</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --ink-3: #64748b;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --emerald: #10b981;
+      --teal-bg: #f0fdfa;
+      --teal-soft: #ccfbf1;
+      --sky: #0284c7;
+      --sky-dark: #0369a1;
+      --sky-bg: #eff6ff;
+      --sky-soft: #dbeafe;
+      --amber: #d97706;
+      --amber-dark: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-soft: #fef3c7;
+      --violet: #7c3aed;
+      --violet-dark: #5b21b6;
+      --violet-bg: #f5f3ff;
+      --violet-soft: #ede9fe;
+      --rose: #e11d48;
+      --rose-bg: #fff1f2;
+      --rose-soft: #fecdd3;
+      --code-bg: #0f172a;
+      --code-ink: #e2e8f0;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 28px -10px rgba(15, 23, 42, 0.09), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 24px 48px -18px rgba(15, 23, 42, 0.16), 0 6px 16px -6px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, "SFMono-Regular", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 72px;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background:
+        radial-gradient(1100px 420px at 85% -80px, rgba(13, 148, 136, 0.09), transparent 60%),
+        radial-gradient(960px 380px at 12% -60px, rgba(2, 132, 199, 0.08), transparent 60%),
+        var(--bg);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: var(--surface-soft);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--teal-dark);
+      border: 1px solid var(--border);
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(248, 250, 252, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 11px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px -2px rgba(13, 148, 136, 0.35);
+    }
+
+    .brand-name { font-size: 14.5px; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 10.8px; color: var(--ink-3); font-weight: 500; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink-2);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--teal-dark);
+      background: var(--teal-bg);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.8px;
+      font-weight: 650;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--teal);
+      color: var(--teal-dark);
+      background: var(--teal-bg);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 6px 18px -6px rgba(13, 148, 136, 0.5);
+    }
+
+    .btn-primary:hover {
+      color: #ffffff;
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .btn-violet {
+      background: var(--violet-bg);
+      color: var(--violet-dark);
+      border-color: #c4b5fd;
+    }
+
+    .btn-violet:hover {
+      background: #ede9fe;
+      border-color: var(--violet);
+      color: var(--violet-dark);
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Hero */
+    .hero { padding: 48px 0 38px; }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-soft);
+      color: var(--teal-dark);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 16px;
+    }
+
+    .hero-badge .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      font-weight: 850;
+      max-width: 960px;
+    }
+
+    .hero h1 .accent {
+      background: linear-gradient(120deg, #0d9488 0%, #0284c7 62%, #7c3aed 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-lead {
+      margin: 0 0 22px;
+      font-size: 16px;
+      color: var(--ink-2);
+      max-width: 820px;
+      line-height: 1.72;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--kpi-color, var(--teal));
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+
+    .kpi-val.sm { font-size: 20px; padding: 3px 0; }
+    .kpi-label { font-size: 13.5px; font-weight: 700; margin-bottom: 3px; }
+    .kpi-desc { font-size: 12.2px; color: var(--ink-3); line-height: 1.48; }
+
+    /* Sections */
+    .section {
+      padding: 44px 0;
+      border-top: 1px solid rgba(226, 232, 240, 0.85);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 5px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(22px, 2.5vw, 27px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.24;
+    }
+
+    .section-desc {
+      margin: 7px 0 0;
+      font-size: 14.2px;
+      color: var(--ink-2);
+      max-width: 780px;
+    }
+
+    /* Card & Chips */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #fcfdff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-pad { padding: 18px 20px; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .chip-teal { background: var(--teal-bg); color: var(--teal-dark); border-color: var(--teal-soft); }
+    .chip-sky { background: var(--sky-bg); color: var(--sky-dark); border-color: var(--sky-soft); }
+    .chip-amber { background: var(--amber-bg); color: var(--amber-dark); border-color: var(--amber-soft); }
+    .chip-violet { background: var(--violet-bg); color: var(--violet-dark); border-color: var(--violet-soft); }
+    .chip-rose { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-soft); }
+    .chip-slate { background: var(--surface-soft); color: var(--ink-2); border-color: var(--border); }
+
+    .svg-wrap svg { width: 100%; height: auto; display: block; }
+
+    /* Tabs */
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-soft);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12.4px;
+      font-weight: 650;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .tab-btn:hover { color: var(--ink); }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--teal-dark);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Section 2: Day-in-the-Life 5 Steps */
+    .journey-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .journey-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      border-top: 3px solid var(--j-color, var(--teal));
+    }
+
+    .journey-card::after {
+      content: "→";
+      position: absolute;
+      right: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--border-strong);
+      font-weight: 800;
+      font-size: 14px;
+      z-index: 2;
+    }
+
+    .journey-card:last-child::after { display: none; }
+
+    .journey-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--j-color, var(--teal));
+    }
+
+    .journey-card h3 { margin: 0; font-size: 14px; font-weight: 750; }
+    .journey-card p { margin: 0; font-size: 12.2px; color: var(--ink-2); line-height: 1.54; }
+    .journey-out {
+      margin-top: auto;
+      padding: 7px 9px;
+      background: var(--surface-soft);
+      border-radius: 8px;
+      font-size: 11.4px;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    /* Section 3: 6 Feature Cards */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .feat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .feat-title {
+      font-size: 15px;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feat-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      display: grid; place-items: center; font-size: 15px;
+      background: var(--f-bg, var(--teal-bg));
+      border: 1px solid var(--f-bd, var(--teal-soft));
+    }
+
+    .feat-rows {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 7px 10px;
+      font-size: 12.6px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .feat-k {
+      font-weight: 700;
+      color: var(--ink-3);
+      font-size: 11.5px;
+      padding-top: 2px;
+    }
+
+    .feat-v { color: var(--ink-2); line-height: 1.52; }
+    .feat-v strong { color: var(--ink); }
+
+    /* Section 4: Live Interactive Full-Stack Demo */
+    .demo-strip {
+      background: linear-gradient(90deg, #f0fdfa 0%, #eff6ff 55%, #f5f3ff 100%);
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .demo-strip strong { color: var(--teal-dark); }
+
+    .demo-layout {
+      display: grid;
+      grid-template-columns: 408px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    /* Phone App */
+    .phone-frame {
+      background: #0f172a;
+      border-radius: 36px;
+      padding: 10px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-screen {
+      background: #f8fafc;
+      border-radius: 27px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 670px;
+    }
+
+    .phone-status {
+      background: #ffffff;
+      padding: 9px 18px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .phone-notch { width: 72px; height: 15px; background: #0f172a; border-radius: 999px; }
+
+    .phone-top {
+      background: #ffffff;
+      padding: 10px 15px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .phone-app-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .phone-counters { display: flex; gap: 5px; }
+
+    .p-badge {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .p-badge.hot {
+      background: var(--amber-bg);
+      color: var(--amber-dark);
+      border-color: var(--amber-soft);
+    }
+
+    .phone-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg { display: flex; flex-direction: column; gap: 4px; max-width: 92%; }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.ai, .msg.pc { align-self: flex-start; align-items: flex-start; max-width: 95%; }
+
+    .bubble {
+      padding: 8.5px 11.5px;
+      border-radius: 13px;
+      font-size: 12px;
+      line-height: 1.5;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      word-break: break-word;
+    }
+
+    .msg.user .bubble {
+      background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.ai .bubble {
+      background: #ffffff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.pc .bubble {
+      background: #f5f3ff;
+      border: 1px solid #c4b5fd;
+      color: var(--ink);
+      border-bottom-left-radius: 4px;
+      width: 100%;
+    }
+
+    .msg-img-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .msg-pill {
+      appearance: none;
+      border: 1px solid var(--teal-soft);
+      background: var(--teal-bg);
+      color: var(--teal-dark);
+      font-family: inherit;
+      font-size: 10.3px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .msg-pill.l1 { background: var(--sky-bg); color: var(--sky-dark); border-color: var(--sky-soft); }
+    .msg-pill.l0 { background: var(--surface-soft); color: var(--ink-3); border-color: var(--border); cursor: default; }
+    .msg-pill.dec { background: var(--violet-bg); color: var(--violet-dark); border-color: #ddd6fe; }
+    .msg-pill.done { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+
+    .dec-btns { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+    .dec-btn {
+      appearance: none;
+      border: 1px solid #c4b5fd;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.4px;
+      font-weight: 650;
+      padding: 7px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .dec-btn:hover { border-color: var(--violet); color: var(--violet-dark); background: #faf5ff; }
+    .dec-btn.selected { background: var(--violet); color: #fff; border-color: var(--violet); }
+    .dec-btn.rejected { opacity: 0.55; text-decoration: line-through; background: var(--surface-soft); border-color: var(--border); }
+
+    .quick-pills {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 7px 10px 4px;
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .q-pill {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 10.6px;
+      font-weight: 650;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .q-pill:hover {
+      border-color: var(--teal);
+      background: var(--teal-bg);
+      color: var(--teal-dark);
+    }
+
+    .phone-composer {
+      background: #ffffff;
+      padding: 6px 10px 8px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .phone-composer input {
+      flex: 1;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 11.8px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .phone-composer input:focus { border-color: var(--teal); background: #ffffff; }
+
+    .send-btn {
+      appearance: none;
+      border: none;
+      background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .phone-tabbar {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 5px 4px 8px;
+    }
+
+    .ptab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 650;
+      padding: 4px 2px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      border-radius: 8px;
+    }
+
+    .ptab .ico { font-size: 14px; line-height: 1.2; }
+    .ptab.active { color: var(--teal-dark); background: var(--teal-bg); }
+
+    /* Phone Sub-Views */
+    .asset-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.14s ease;
+    }
+
+    .asset-card:hover { border-color: var(--teal); }
+    .asset-card.highlight { border-color: var(--teal); background: #f0fdfa; }
+    .asset-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .asset-title { font-size: 12.6px; font-weight: 750; color: var(--ink); }
+    .asset-sum { font-size: 11.4px; color: var(--ink-2); line-height: 1.45; }
+    .asset-detail {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 11.2px;
+      color: var(--ink-2);
+      line-height: 1.5;
+    }
+
+    .review-card {
+      background: #ffffff;
+      border: 1px solid var(--sky-soft);
+      border-radius: 14px;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .review-front { font-size: 14px; font-weight: 750; color: var(--ink); line-height: 1.45; }
+    .review-back {
+      background: var(--sky-bg);
+      border: 1px solid var(--sky-soft);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .rate-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .rate-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      font-family: inherit;
+      font-size: 10.8px;
+      font-weight: 700;
+      padding: 7px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .rate-btn.r1:hover { background: var(--rose-bg); border-color: var(--rose); color: var(--rose); }
+    .rate-btn.r2:hover { background: var(--amber-bg); border-color: var(--amber); color: var(--amber-dark); }
+    .rate-btn.r3:hover { background: var(--teal-bg); border-color: var(--teal); color: var(--teal-dark); }
+    .rate-btn.r4:hover { background: var(--sky-bg); border-color: var(--sky); color: var(--sky-dark); }
+
+    .todo-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 11.8px;
+    }
+
+    .todo-item input[type="checkbox"] { margin-top: 3px; accent-color: var(--teal); cursor: pointer; }
+    .todo-item.done .todo-txt { text-decoration: line-through; color: var(--ink-3); }
+
+    /* Right Workbench */
+    .workbench {
+      display: flex;
+      flex-direction: column;
+      height: 690px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .wb-body {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* WB Tab 1: Trace */
+    .trace-list { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .trace-entry {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    .trace-head {
+      padding: 9px 12px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.3px;
+      flex-wrap: wrap;
+    }
+
+    .trace-method {
+      font-weight: 800;
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .trace-method.mcp { color: var(--violet-dark); background: var(--violet-soft); }
+
+    .trace-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px 12px;
+    }
+
+    .t-step {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .t-step .ts-k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--ink-3);
+      margin-bottom: 2px;
+    }
+
+    .t-step.drop { background: var(--surface-soft); border-style: dashed; }
+    .t-step.ok { border-color: var(--teal-soft); background: var(--teal-bg); }
+    .t-step.l1 { border-color: var(--sky-soft); background: var(--sky-bg); }
+    .t-step.vio { border-color: #ddd6fe; background: var(--violet-bg); }
+
+    /* WB Tab 2: Live DB */
+    .db-wrap { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .db-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .db-stat {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 9px 10px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+
+    .db-stat:hover { border-color: var(--teal); }
+    .db-stat.active { background: var(--teal-bg); border-color: var(--teal); }
+    .db-stat .n { font-family: var(--font-mono); font-size: 19px; font-weight: 800; color: var(--ink); line-height: 1.1; }
+    .db-stat .t { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); margin-top: 2px; }
+
+    .dark-pre {
+      margin: 0;
+      flex: 1;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font-family: var(--font-mono);
+      font-size: 11.7px;
+      line-height: 1.6;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-radius: 10px;
+    }
+
+    /* WB Tab 3: PC File Explorer */
+    .fs-layout {
+      display: grid;
+      grid-template-columns: 235px minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
+    }
+
+    .fs-tree {
+      border-right: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 12px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fs-root {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-3);
+      padding: 2px 6px 6px;
+    }
+
+    .fs-file {
+      appearance: none;
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .fs-file:hover { background: #e2e8f0; color: var(--ink); }
+    .fs-file.active { background: var(--teal-bg); border-color: var(--teal-soft); color: var(--teal-dark); font-weight: 700; }
+    .fs-badge { font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px; background: var(--emerald); color: #fff; }
+    .fs-badge.upd { background: var(--amber); }
+
+    .fs-preview {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--code-bg);
+    }
+
+    .fs-path {
+      padding: 8px 14px;
+      border-bottom: 1px solid #1e293b;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wb-foot {
+      padding: 9px 16px;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 12px;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* WB Tab 4: MCP */
+    .mcp-wrap { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+    .mcp-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Eng Cards (Section 5 & 6) */
+    .eng-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+    .eng-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .eng-card h4 { margin: 0 0 6px; font-size: 13.8px; font-weight: 750; color: var(--ink); }
+    .eng-card p { margin: 0; font-size: 12.4px; color: var(--ink-2); line-height: 1.56; }
+
+    /* Tables */
+    .tbl-wrap { overflow-x: auto; }
+    table.spec {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.4px;
+    }
+
+    table.spec th, table.spec td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+
+    table.spec thead th {
+      background: var(--surface-soft);
+      font-size: 11.6px;
+      font-weight: 750;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    table.spec tbody tr:last-child td { border-bottom: none; }
+
+    .http {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .http-post { background: var(--teal-bg); color: var(--teal-dark); border: 1px solid var(--teal-soft); }
+    .http-get { background: var(--sky-bg); color: var(--sky-dark); border: 1px solid var(--sky-soft); }
+    .http-sse { background: var(--violet-bg); color: var(--violet-dark); border: 1px solid var(--violet-soft); }
+
+    /* Section 8: Gap + Roadmap */
+    .gap-grid { display: grid; grid-template-columns: 1.04fr 1fr; gap: 16px; margin-bottom: 18px; }
+    .st { display: inline-flex; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .st-yes { background: #dcfce7; color: #166534; }
+    .st-part { background: #fef3c7; color: #92400e; }
+    .st-no { background: #f1f5f9; color: #64748b; }
+
+    .roadmap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .road-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      border-top: 4px solid var(--road-color, var(--teal));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .road-phase { font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: var(--road-color, var(--teal)); }
+    .road-card h3 { margin: 0; font-size: 16px; font-weight: 800; }
+    .road-card p { margin: 0; font-size: 13px; color: var(--ink-2); }
+    .road-card ul { margin: 0; padding-left: 17px; font-size: 12.6px; color: var(--ink-2); display: flex; flex-direction: column; gap: 5px; }
+    .road-metric {
+      margin-top: auto;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .code-panel {
+      margin: 0;
+      padding: 18px 20px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.62;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    footer {
+      margin-top: 28px;
+      padding: 26px 0 40px;
+      border-top: 1px solid var(--border);
+      color: var(--ink-3);
+      font-size: 12.6px;
+    }
+
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+    /* Deployment & PC Integration Section (v2.9.1) */
+    .deploy-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .deploy-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .deploy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 3px solid var(--d-color, var(--teal));
+    }
+    .deploy-card h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .deploy-card p {
+      margin: 0;
+      font-size: 12.6px;
+      color: var(--ink-2);
+      line-height: 1.58;
+    }
+    .cmd-pre {
+      margin: 0;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font-family: var(--font-mono);
+      font-size: 11.4px;
+      line-height: 1.58;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .demo-layout { grid-template-columns: 1fr; }
+      .phone-frame { max-width: 420px; margin: 0 auto; width: 100%; }
+      .journey-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .journey-card::after { display: none; }
+      .eng-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .gap-grid { grid-template-columns: 1fr; }
+      .deploy-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 820px) {
+      .nav-links { display: none; }
+      .kpi-grid, .features-grid, .roadmap-grid, .deploy-grid-2 { grid-template-columns: 1fr; }
+      .trace-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .db-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .fs-layout { grid-template-columns: 1fr; }
+      .fs-tree { border-right: none; border-bottom: 1px solid var(--border); max-height: 160px; }
+    }
+
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .topbar, .hero-actions, .quick-pills, .phone-composer, .mcp-actions { display: none !important; }
+      .section { break-inside: avoid; page-break-inside: avoid; padding: 18px 0; }
+      .card, .kpi-card, .feat-card, .road-card, .workbench { box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+            <path d="M12 21V11" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M12 11C12 7.5 9.2 4.5 5 4.5C5 8.5 8 11 12 11Z" fill="#ccfbf1"/>
+            <path d="M12 14C12 10.2 15 6.8 19.5 6.5C19.5 11 16.2 14 12 14Z" fill="#bae6fd"/>
+            <circle cx="12" cy="4.2" r="1.8" fill="#fff"/>
+          </svg>
+        </span>
+        <span>
+          <div class="brand-name">流记 · FlowNote</div>
+          <div class="brand-sub">产品交互 · 前后端架构 · 实时 Demo</div>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#howto">怎么用</a>
+        <a href="#features">功能全景</a>
+        <a href="#demo">交互 Demo</a>
+        <a href="#frontend-arch">前端架构</a>
+        <a href="#backend-arch">后端架构</a>
+        <a href="#api-data">接口与数据</a>
+        <a href="#deploy">部署与接入</a>
+        <a href="#roadmap">竞品与演进</a>
+      </nav>
+
+      <button class="btn" type="button" onclick="window.print()">🖨 导出 PDF</button>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+
+    <!-- 1. Hero -->
+    <section class="hero">
+      <div class="hero-badge"><span class="dot"></span><span>FLOWNOTE V2.9.1 · FULLSTACK DEPLOY · ANDROID APK &amp; IOS · PDF/DOCX/XLSX · DEEPSEEK &amp; MCP SYNC</span></div>
+      <h1>一句话看懂流记：<br /><span class="accent">手机极简输入拍照，后端集中管密钥与沉淀</span></h1>
+      <p class="hero-lead">
+        你只管往<strong>唯一一条连续记录流</strong>里丢碎片（打字、专家 Skill 胶囊、32kbps 轻语音、<strong>现场拍照识图</strong>、<strong>PDF / Word / Excel 文档</strong>）；
+        <strong>API Key 收归后端集中管理</strong>（<code>.env</code> / 云端 Secret），单代码库同时产出 <strong>Web PWA / Android APK / iOS Xcode 工程</strong>；
+        通过 <strong><code>sync-pc.bat</code> 同步目录</strong> 与 <strong>HTTP/stdio 双模式 MCP</strong> 无缝接入电脑端 DeepSeek、Codex 与 Cursor。
+      </p>
+      <div style="margin:0 0 24px;padding:14px 16px;border-radius:14px;background:linear-gradient(90deg,#f0fdfa 0%,#eff6ff 55%,#f5f3ff 100%);border:1px solid #99f6e4;font-size:13px;line-height:1.68;color:#334155;">
+        <strong style="color:#0f766e;">🚀 v2.9.1 完整定稿摘要：</strong>
+        ① <strong>全主流文档解析</strong>：<code>.pdf</code>（前端 <code>pdfjs-dist</code> 懒加载提取文字，扫描版自动渲染首页识图）、<code>.docx/.xlsx</code>（服务端零依赖 <code>DecompressionStream</code> 转 Markdown/表格，缓存至 <code>upload_texts</code> 表）。
+        ② <strong>App 原生壳 + 三套云端部署</strong>：React + Capacitor 产出 <code>FlowNote-v2.9-debug.apk</code>（5.27 MB）与 <code>ios/App/App.xcodeproj</code>；后端支持 Cloudflare Workers + D1（免费持久化）、Docker VPS、Vercel 预览。
+        ③ <strong>高级极简 UI + 移动端单手优化</strong>：石膏灰 + 深墨 + 线性 SVG 图标，移动端保持 <code>16px</code> 高对比排版、<code>42×42px</code> 拇指热区、展开卡片仍可用的 sticky 左滑删除。
+        ④ <strong>电脑端 DeepSeek / Agent 双向闭环</strong>：<code>sync-pc.bat</code> 自动同步 <code>INDEX.md</code> / <code>TODO.md</code> / <code>uploads/*.extracted.md</code>，搭配 HTTP + <code>mcp_bridge.py</code> stdio 双模式 MCP 与 <code>AUTH_TOKEN</code> 鉴权。
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#demo">▶ 立即体验前后端联动 Demo</a>
+        <a class="btn" href="#deploy">🚀 前后端部署与 App 打包</a>
+        <a class="btn" href="#howto">查看全天 5 步使用流程</a>
+        <a class="btn" href="#api-data">查看 REST API 与 SQLite DDL</a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--kpi-color: var(--teal);">
+          <div class="kpi-val">0</div>
+          <div class="kpi-label">前置分类负担</div>
+          <div class="kpi-desc">不新建会话、不选文件夹、不选技能模板，打开即说即拍。</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--sky);">
+          <div class="kpi-val">1</div>
+          <div class="kpi-label">唯一连续多模态流</div>
+          <div class="kpi-desc">聊天、识图、查词、电脑回流消息全部统一在同一条时间线。</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--amber);">
+          <div class="kpi-val">4</div>
+          <div class="kpi-label">后台静默蒸馏 Worker</div>
+          <div class="kpi-desc">Segmenter → Gatekeeper → Synthesizer → Scheduler。</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color: var(--violet);">
+          <div class="kpi-val sm">手机 ⇄ 电脑</div>
+          <div class="kpi-label">双向执行与决策闭环</div>
+          <div class="kpi-desc">仅同步高价值资产与 Handoff，电脑待决策直接推回手机点选。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. How to Use & End-to-End Swimlane -->
+    <section id="howto" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">01 · HOW TO USE &amp; END-TO-END FLOW</div>
+          <h2 class="section-title">用户怎么用？全天 5 步流程与跨端时序图</h2>
+          <p class="section-desc">
+            把复杂性全部藏到后台：用户一天只需要在「手机单流」和「电脑 Codex」两个习惯入口工作，中间没有任何手动复制、选目录或重复解释背景的操作。
+          </p>
+        </div>
+      </div>
+
+      <div class="journey-grid">
+        <div class="journey-card" style="--j-color: var(--teal);">
+          <div class="journey-top"><span>08:30</span><span>STEP 1</span></div>
+          <h3>通勤语音发散</h3>
+          <p>打开流记单流，口述 SEO 工具站想法，连续追问并推翻“做重 SaaS”方案，收敛为静态长尾词站。</p>
+          <div class="journey-out">产出：L2 Handoff 上下文包（含否决原因）</div>
+        </div>
+        <div class="journey-card" style="--j-color: var(--sky);">
+          <div class="journey-top"><span>12:15</span><span>STEP 2</span></div>
+          <h3>拍照识图 + 随口速查</h3>
+          <p>拍下咖啡包装问定价策略，顺手问一句“这个词咋读”或“今天天气”。AI 当场全部回答。</p>
+          <div class="journey-out">产出：商业分析 Merge 活文档；速查 L0 拦截</div>
+        </div>
+        <div class="journey-card" style="--j-color: var(--amber);">
+          <div class="journey-top"><span>15:00</span><span>STEP 3</span></div>
+          <h3>碎片英语 FSRS 复习</h3>
+          <p>点开「复习」页签，看中文场景说出英文表达，点击评分（重来/困难/良好/熟练）。</p>
+          <div class="journey-out">产出：FSRS 算法计算下次到期时间</div>
+        </div>
+        <div class="journey-card" style="--j-color: var(--violet);">
+          <div class="journey-top"><span>21:00</span><span>STEP 4</span></div>
+          <h3>电脑 Codex 零解释续做</h3>
+          <p>打开电脑 Codex，直接通过 MCP 调用 <code>handoff.get</code> 读取白天敲定的需求与否决链并开写代码。</p>
+          <div class="journey-out">产出：本地纯净 Markdown + 代码脚手架</div>
+        </div>
+        <div class="journey-card" style="--j-color: var(--emerald);">
+          <div class="journey-top"><span>22:30</span><span>STEP 5</span></div>
+          <h3>手机单流一键拍板</h3>
+          <p>Codex 遇到架构分歧通过 MCP 回写，手机单流弹出决策卡片，点选方案 A 或 B 即完成闭环。</p>
+          <div class="journey-out">产出：活文档升至 v4，解除电脑阻塞</div>
+        </div>
+      </div>
+
+      <!-- Swimlane Sequence Diagram -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">端到端跨端时序泳道图（快路径响应 vs 异步蒸馏 vs 电脑回流）</span>
+          <span class="chip chip-teal">Dual-Path Pipeline</span>
+        </div>
+        <div class="card-pad" style="padding: 16px 18px;">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 1080 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="端到端跨端时序泳道图">
+              <defs>
+                <marker id="swTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0 1L10 5L0 9z" fill="#0d9488"/>
+                </marker>
+                <marker id="swSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0 1L10 5L0 9z" fill="#0284c7"/>
+                </marker>
+                <marker id="swAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0 1L10 5L0 9z" fill="#d97706"/>
+                </marker>
+                <marker id="swViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0 1L10 5L0 9z" fill="#7c3aed"/>
+                </marker>
+              </defs>
+
+              <!-- 4 Swimlanes -->
+              <rect x="16" y="16" width="1048" height="80" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
+              <text x="32" y="48" font-size="12" font-weight="800" fill="#0369a1">① 手机前端</text>
+              <text x="32" y="66" font-size="10.5" fill="#475569">React PWA · 单一流</text>
+
+              <rect x="16" y="106" width="1048" height="80" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+              <text x="32" y="138" font-size="12" font-weight="800" fill="#334155">② API 与队列</text>
+              <text x="32" y="156" font-size="10.5" fill="#475569">Hono · Append-Only</text>
+
+              <rect x="16" y="196" width="1048" height="84" rx="10" fill="#fffbeb" stroke="#fde68a"/>
+              <text x="32" y="230" font-size="12" font-weight="800" fill="#b45309">③ 后台蒸馏引擎</text>
+              <text x="32" y="248" font-size="10.5" fill="#475569">4 异步 Worker</text>
+
+              <rect x="16" y="290" width="1048" height="84" rx="10" fill="#f5f3ff" stroke="#ddd6fe"/>
+              <text x="32" y="324" font-size="12" font-weight="800" fill="#5b21b6">④ 电脑工具链</text>
+              <text x="32" y="342" font-size="10.5" fill="#475569">Markdown + Codex</text>
+
+              <!-- Fast Path Banner -->
+              <rect x="172" y="28" width="150" height="56" rx="9" fill="#fff" stroke="#60a5fa" stroke-width="1.4"/>
+              <text x="247" y="51" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">发送文字 / 拍照 / 语音</text>
+              <text x="247" y="69" text-anchor="middle" font-size="10" fill="#0284c7">乐观展示 + client_id</text>
+
+              <line x1="247" y1="84" x2="247" y2="114" stroke="#0284c7" stroke-width="2" marker-end="url(#swSky)"/>
+
+              <rect x="172" y="118" width="186" height="56" rx="9" fill="#fff" stroke="#94a3b8" stroke-width="1.4"/>
+              <text x="265" y="141" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">写入 raw_messages + R2</text>
+              <text x="265" y="159" text-anchor="middle" font-size="10" fill="#0d9488">SSE 流式返回 AI 回答 &lt;1.5s</text>
+
+              <!-- SSE back to Phone -->
+              <path d="M 335 118 L 335 88" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#swTeal)"/>
+              <rect x="346" y="28" width="154" height="56" rx="9" fill="#fff" stroke="#5eead4" stroke-width="1.4"/>
+              <text x="423" y="51" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">用户立刻看到回答</text>
+              <text x="423" y="69" text-anchor="middle" font-size="10" fill="#64748b">零阻塞继续聊下一句</text>
+              <line x1="322" y1="56" x2="342" y2="56" stroke="#0d9488" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#swTeal)"/>
+
+              <!-- Async Path -->
+              <line x1="310" y1="174" x2="310" y2="206" stroke="#d97706" stroke-width="2" marker-end="url(#swAmber)"/>
+              <text x="318" y="193" font-size="9.5" font-weight="700" fill="#b45309">202 入队</text>
+
+              <rect x="234" y="210" width="128" height="56" rx="9" fill="#fff" stroke="#fcd34d" stroke-width="1.4"/>
+              <text x="298" y="233" text-anchor="middle" font-size="11" font-weight="750" fill="#0f172a">01 语义切片</text>
+              <text x="298" y="250" text-anchor="middle" font-size="9.8" fill="#64748b">聚合 Episode</text>
+
+              <line x1="362" y1="238" x2="386" y2="238" stroke="#d97706" stroke-width="1.8" marker-end="url(#swAmber)"/>
+
+              <rect x="390" y="210" width="132" height="56" rx="9" fill="#fff" stroke="#fcd34d" stroke-width="1.4"/>
+              <text x="456" y="233" text-anchor="middle" font-size="11" font-weight="750" fill="#0f172a">02 价值门控</text>
+              <text x="456" y="250" text-anchor="middle" font-size="9.8" fill="#b45309">L0 拦截 · L1 · L2</text>
+
+              <line x1="522" y1="238" x2="546" y2="238" stroke="#d97706" stroke-width="1.8" marker-end="url(#swAmber)"/>
+
+              <rect x="550" y="210" width="144" height="56" rx="9" fill="#fff" stroke="#5eead4" stroke-width="1.4"/>
+              <text x="622" y="233" text-anchor="middle" font-size="11" font-weight="750" fill="#0f172a">03 活文档 Merge</text>
+              <text x="622" y="250" text-anchor="middle" font-size="9.8" fill="#0f766e">保留否决链+溯源</text>
+
+              <line x1="694" y1="238" x2="718" y2="238" stroke="#0d9488" stroke-width="1.8" marker-end="url(#swTeal)"/>
+
+              <rect x="722" y="210" width="136" height="56" rx="9" fill="#fff" stroke="#c4b5fd" stroke-width="1.4"/>
+              <text x="790" y="233" text-anchor="middle" font-size="11" font-weight="750" fill="#0f172a">04 调度 + 事件</text>
+              <text x="790" y="250" text-anchor="middle" font-size="9.8" fill="#5b21b6">FSRS / sync_events</text>
+
+              <!-- Pill Backfill to Phone -->
+              <path d="M 622 210 L 622 56 L 505 56" fill="none" stroke="#0d9488" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#swTeal)"/>
+              <rect x="536" y="122" width="150" height="44" rx="8" fill="#f0fdfa" stroke="#99f6e4"/>
+              <text x="611" y="141" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0f766e">SSE 静默回填气泡胶囊</text>
+              <text x="611" y="156" text-anchor="middle" font-size="9.6" fill="#475569">已合并 · seo-tools.md</text>
+
+              <!-- Sync to PC -->
+              <line x1="790" y1="266" x2="790" y2="300" stroke="#7c3aed" stroke-width="2" marker-end="url(#swViolet)"/>
+              <rect x="650" y="304" width="184" height="56" rx="9" fill="#fff" stroke="#99f6e4" stroke-width="1.5"/>
+              <text x="742" y="327" text-anchor="middle" font-size="11.2" font-weight="750" fill="#0f172a">增量同步纯净 Markdown</text>
+              <text x="742" y="345" text-anchor="middle" font-size="9.8" fill="#0f766e">仅 L1/L2 → zt/ 目录</text>
+
+              <rect x="854" y="304" width="192" height="56" rx="9" fill="#fff" stroke="#c4b5fd" stroke-width="1.5"/>
+              <text x="950" y="327" text-anchor="middle" font-size="11.2" font-weight="750" fill="#0f172a">Codex MCP 接续 &amp; 回写</text>
+              <text x="950" y="345" text-anchor="middle" font-size="9.8" fill="#5b21b6">handoff.get / progress.report</text>
+
+              <line x1="834" y1="332" x2="850" y2="332" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#swViolet)"/>
+
+              <!-- Feedback to Phone -->
+              <path d="M 950 304 L 950 56 L 832 56" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#swViolet)"/>
+              <rect x="678" y="28" width="150" height="56" rx="9" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.4"/>
+              <text x="753" y="51" text-anchor="middle" font-size="11.2" font-weight="750" fill="#5b21b6">单流弹出决策卡</text>
+              <text x="753" y="69" text-anchor="middle" font-size="9.8" fill="#475569">点选 A/B → 自动升版</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Full Feature Panorama & 5-Minute User Guide -->
+    <section id="features" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">02 · COMPLETE FEATURE SPECIFICATION &amp; USER GUIDE</div>
+          <h2 class="section-title">功能全景（8 大模块）与 5 分钟上手使用指南</h2>
+          <p class="section-desc">
+            清楚列出 FlowNote v2.6 每个功能的「怎么用 / 前端做什么 / 后端做什么 / 产出什么」，以及从配置到日常使用的完整操作手册。
+          </p>
+        </div>
+      </div>
+
+      <div class="features-grid">
+        <div class="feat-card">
+          <div class="feat-head">
+            <div class="feat-title"><span class="feat-icon" style="--f-bg:var(--teal-bg);--f-bd:var(--teal-soft);">💬</span> F1 · 统一单流 + 缩略专家 Skill 胶囊</div>
+            <span class="chip chip-teal">极简入口</span>
+          </div>
+          <div class="feat-rows">
+            <div class="feat-k">怎么用</div><div class="feat-v">打开 App 就在唯一「记录」流里直接输入；点击输入框左侧 <code>Skill</code> 图标挂载专家工作流（以<strong>缩略胶囊</strong>嵌在输入栏内，支持新增自定义 Skill），不占聊天气泡空间。</div>
+            <div class="feat-k">前端做什么</div><div class="feat-v">悬浮圆角输入胶囊、线性 SVG 图标、<code>16px</code> 高对比移动端排版、代码块自动换行/复制不撑破窗口、Markdown 表格内置横滑。</div>
+            <div class="feat-k">后端做什么</div><div class="feat-v"><code>client_id</code> 幂等去重、Skill 提示词服务端注入、10 轮热窗口 + 2 小时软分段 + 引用/重点穿透上下文组装。</div>
+            <div class="feat-k">沉淀产物</div><div class="feat-v">不可变 <strong>raw_messages</strong> 对话流（永不丢失原文，支持溯源跳转 <code>#seq</code>）。</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head">
+            <div class="feat-title"><span class="feat-icon" style="--f-bg:var(--sky-bg);--f-bd:var(--sky-soft);">📸</span> F2 · 拍照识图 + PDF/Word/Excel 解析 + 轻语音</div>
+            <span class="chip chip-sky">全模态输入</span>
+          </div>
+          <div class="feat-rows">
+            <div class="feat-k">怎么用</div><div class="feat-v">点输入框右侧 <code>＋</code> 可选<strong>现场拍照 / 相册选图 / 添加文档</strong>（支持 <code>.pdf</code> / <code>.docx</code> / <code>.xlsx</code> / 文本代码）；挂载后提供一键识图或提炼要点/转表格/审查快捷按钮。点麦克风长按说话。</div>
+            <div class="feat-k">前端做什么</div><div class="feat-v"><code>pdfjs-dist</code> 按需懒加载解析文字版 PDF（≤15MB，扫描版自动渲染首页转 JPEG 识图）；<code>CameraCaptureModal</code> 取景压缩至 ≤1600px JPEG。</div>
+            <div class="feat-k">后端做什么</div><div class="feat-v">零依赖 <code>docParser.ts</code>（纯 Web <code>DecompressionStream</code>）将 <code>.docx/.xlsx</code> 转为 Markdown 缓存至 <code>upload_texts</code>；独立视觉路由 + 三级容灾语音。</div>
+            <div class="feat-k">沉淀产物</div><div class="feat-v">原文件归入独立 <strong>📎 附件文件</strong>（<code>uploads</code>），解析文本缓存于 <code>upload_texts</code> 并同步为 <code>*.extracted.md</code>。</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head">
+            <div class="feat-title"><span class="feat-icon" style="--f-bg:var(--amber-bg);--f-bd:var(--amber-soft);">⚡</span> F3 · 0-Token 本地算法抽象 + SimHash 自动归并</div>
+            <span class="chip chip-amber">极致省钱</span>
+          </div>
+          <div class="feat-rows">
+            <div class="feat-k">怎么用</div><div class="feat-v">头脑风暴或方案分析<strong>不会擅自建卡</strong>；觉得值得留存时点气泡下方 <strong>「💡 存为卡片」</strong>，毫秒级完成结构化入库。需要更精致措辞时再点卡片内 <strong>「✨ AI 深度润色」</strong>。</div>
+            <div class="feat-k">前端做什么</div><div class="feat-v">区分轻建议胶囊与已成卡胶囊，支持完整编辑、二次确认或左滑删除，以及永不被 AI 覆盖的独立 <strong><code>userNote</code> 我的笔记</strong>。</div>
+            <div class="feat-k">后端做什么</div><div class="feat-v"><code>extractor.ts</code> 用 2-gram TextRank（<code>★ 重点 ×3.0</code>）抽取结论，正则抽取否决项/待办，64-bit SimHash+Jaccard 自动归并到同主题活文档（升为 <code>v2/v3</code>）。</div>
+            <div class="feat-k">沉淀产物</div><div class="feat-v">持续演进的 <strong>Living Doc</strong>（含核心结论、用户笔记、被否决方案及原因）。</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head">
+            <div class="feat-title"><span class="feat-icon" style="--f-bg:var(--emerald-bg,#ecfdf5);--f-bd:var(--teal-soft);">🔤</span> F4 · One-Pass 英语词卡 2.0 + 晚间 FSRS 复习</div>
+            <span class="chip chip-teal">0 二次调用</span>
+          </div>
+          <div class="feat-rows">
+            <div class="feat-k">怎么用</div><div class="feat-v">在「记录」问英语表达（如“这个先搁置怎么说”），自动生成词卡；白天不打扰，每晚 <strong>21:00</strong> 在「今日 → 晚间复习」看中文场景回忆、听美英音朗读并打分。</div>
+            <div class="feat-k">前端做什么</div><div class="feat-v">词群卡片展示音标/语域/搭配/同反义/例句、同场景词卡互链跳转、美英 TTS 朗读、4 档 46px 大按钮评分。</div>
+            <div class="feat-k">后端做什么</div><div class="feat-v">主对话顺手附带隐藏 <code>&lt;eng_card&gt;</code>，纯代码解析入库（省掉第 2 次 LLM 请求）；<code>ts-fsrs</code> 自动将下次复习对齐至每晚设定时间。</div>
+            <div class="feat-k">沉淀产物</div><div class="feat-v"><strong>english_card</strong> 词群网络 + 确定性 <strong>review_states</strong> 调度表。</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head">
+            <div class="feat-title"><span class="feat-icon" style="--f-bg:var(--violet-bg);--f-bd:#ddd6fe;">📊</span> F5 · 确定性出图工坊 + 免费千问精炼导图</div>
+            <span class="chip chip-violet">Model-Agnostic</span>
+          </div>
+          <div class="feat-rows">
+            <div class="feat-k">怎么用</div><div class="feat-v">点任意 AI 回复或卡片的 <strong>「📤 分享」</strong>，可选复制只读链接、<strong>4 模板长图 PNG</strong>（清风/小红书/暗夜/词卡）、<strong>思维导图</strong>、<strong>流程图/对比表</strong>、Markdown 或 A4 PDF；导图与流程图支持一键点 <strong>「✨ AI 精炼概括」</strong> 并手动微调提纲实时重绘。</div>
+            <div class="feat-k">前端做什么</div><div class="feat-v"><code>exportHarness.ts</code> 纯 Canvas/SVG 零依赖 2× 高清渲染；<code>ExportModal</code> 居中聚焦显示，按卡片缓存精炼提纲不重复耗费 Token。</div>
+            <div class="feat-k">后端做什么</div><div class="feat-v">提供 <code>POST /v1/export/outline</code>（可单独配免费千问 <code>Qwen2.5-7B</code> 或智谱 <code>glm-4-flash</code>）以及公开只读 HTML 分享页 <code>/share/msg/:seq</code>、<code>/share/card/:id</code>。</div>
+            <div class="feat-k">沉淀产物</div><div class="feat-v">可直接发朋友圈/小红书/团队的高清 PNG、矢量 SVG、PDF、<code>.md</code> 与分享链接。</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head">
+            <div class="feat-title"><span class="feat-icon" style="--f-bg:var(--amber-bg);--f-bd:var(--amber-soft);">★</span> F6 · 直达操作条 + 免划词选段 + 多段重点</div>
+            <span class="chip chip-amber">4 层加权</span>
+          </div>
+          <div class="feat-rows">
+            <div class="feat-k">怎么用</div><div class="feat-v">气泡下方直接平铺 <strong>存卡片 / ☆ 重点 / ↩ 引用 / ✂️ 选段 / 📋 复制 / 📤 分享</strong>（无「更多」二级菜单）；手机端不想拖动划词手柄时，点 <strong>「✂️ 选段」</strong> 在居中弹窗里点一下某句话即可精准引用或标重点。</div>
+            <div class="feat-k">前端做什么</div><div class="feat-v">支持单条消息内多段 <code>&lt;mark&gt;</code> 内联高亮与逐段移除，<code>selectionchange</code> 底部停靠栏避免与 iOS 原生拷贝条重叠。</div>
+            <div class="feat-k">后端做什么</div><div class="feat-v"><code>highlights</code> 独立表存储，享受：10 轮窗口豁免、局部精确 <code>quoteText</code> 注入、总结 TextRank ×3.0 保真、检索权重 ×1.6。</div>
+            <div class="feat-k">沉淀产物</div><div class="feat-v">高保真认知锚点与精准多轮上下文。</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head">
+            <div class="feat-title"><span class="feat-icon" style="--f-bg:var(--teal-bg);--f-bd:var(--teal-soft);">📱</span> F7 · 单手底部待办 + 展开态 sticky 左滑删除</div>
+            <span class="chip chip-teal">Mobile-First</span>
+          </div>
+          <div class="feat-rows">
+            <div class="feat-k">怎么用</div><div class="feat-v">在「今日 → 待办」底部固定栏单手打字或按住说话速记；<strong>待办、卡片、英语词卡（含展开详情态）、附件文件</strong>全部支持<strong>向左滑动</strong>露出红色「删除」按钮直接清理。</div>
+            <div class="feat-k">前端做什么</div><div class="feat-v">非 passive <code>touchmove</code> 水平锁手势 + <code>overflow: clip</code> 配合 sticky 删除按钮（长卡片同样贴在可见视口）；移动端按钮统一 <code>42×42px</code> 热区。</div>
+            <div class="feat-k">后端做什么</div><div class="feat-v">待办区分 <code>👤 自己记 / ✨ AI 提炼 / 🖥 电脑回流</code> 三类来源，支持增删改查并自动投影至电脑端 <code>TODO.md</code>。</div>
+            <div class="feat-k">沉淀产物</div><div class="feat-v">轻量单手闭环的个人行动清单。</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head">
+            <div class="feat-title"><span class="feat-icon" style="--f-bg:var(--violet-bg);--f-bd:#ddd6fe;">🔌</span> F8 · 后端密钥集中 + 双模式 MCP &amp; 目录同步</div>
+            <span class="chip chip-violet">安全解耦</span>
+          </div>
+          <div class="feat-rows">
+            <div class="feat-k">怎么用</div><div class="feat-v">API Key 集中配置在 <code>.env</code>、Cloudflare Secrets 或电脑后台 <code>⚙ 模型与密钥</code>；运行 <code>sync-pc.bat</code> 同步文件夹，或让 DeepSeek/Codex/Cursor 直连 <code>/mcp</code>。</div>
+            <div class="feat-k">前端做什么</div><div class="feat-v">Capacitor 原生 App 支持在「偏好 → 云端服务器连接」填入后端地址与 <code>AUTH_TOKEN</code>，跨源访问、附件下载与分享链接全部自动适配。</div>
+            <div class="feat-k">后端做什么</div><div class="feat-v"><code>/v1/*</code> 与 <code>/mcp</code>（<code>GET/POST</code>）统一支持 <code>AUTH_TOKEN</code> 校验；提供 5 个 MCP 工具及零依赖 <code>agent/mcp_bridge.py</code> stdio 桥接器。</div>
+            <div class="feat-k">沉淀产物</div><div class="feat-v"><strong>e:/AI-Notes/zt/</strong>（含 <code>INDEX.md</code>、<code>TODO.md</code>、<code>uploads/*.extracted.md</code> 与纯净卡片）。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Minute Step-by-Step User Guide -->
+      <div style="margin-top:26px;background:#ffffff;border:1px solid var(--border);border-radius:18px;padding:20px 22px;box-shadow:var(--shadow-sm);">
+        <h3 style="margin:0 0 12px;font-size:16.5px;color:var(--ink);">📖 5 分钟上手使用指南（从首次配置到每日闭环）</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;font-size:13px;line-height:1.6;color:var(--ink-2);">
+          <div style="padding:12px 14px;border-radius:12px;background:var(--teal-bg);border:1px solid var(--teal-soft);">
+            <strong style="color:var(--teal-dark);display:block;margin-bottom:4px;">第 1 步 · 后端一次配好密钥</strong>
+            复制 <code>.env.example</code> 为 <code>.env</code>，或在电脑打开右侧 <code>🖥 后台 → ⚙ 模型与密钥</code>，填入主对话（如 DeepSeek）、免费识图（<code>glm-4v-flash</code>）与免费导图总结（<code>Qwen2.5-7B</code>）Key。
+          </div>
+          <div style="padding:12px 14px;border-radius:12px;background:var(--sky-bg);border:1px solid var(--sky-soft);">
+            <strong style="color:var(--sky);display:block;margin-bottom:4px;">第 2 步 · 手机端零负担采集</strong>
+            手机打开首页直接在「记录」里打字、点上方 <strong>Prompt 模板</strong>、按住 <code>🎤</code> 语音，或点 <code>📷</code> 现场拍照并轻点「🔍 识图分析 / 🔤 英文制卡」。
+          </div>
+          <div style="padding:12px 14px;border-radius:12px;background:var(--amber-bg);border:1px solid var(--amber-soft);">
+            <strong style="color:var(--amber-dark);display:block;margin-bottom:4px;">第 3 步 · 标重点、按需存卡与出图</strong>
+            看到好结论点 <code>✂️ 选段</code> 标重点；值得留存点 <code>💡 存为卡片</code>（0 Token 秒成卡并自动归并）；点 <code>📤 分享</code> 生成 <strong>AI 精炼导图 / 流程图 / 4 模板长图 / PDF</strong>。
+          </div>
+          <div style="padding:12px 14px;border-radius:12px;background:var(--violet-bg);border:1px solid #ddd6fe;">
+            <strong style="color:var(--violet-dark);display:block;margin-bottom:4px;">第 4 步 · 晚间复习 &amp; 电脑接续</strong>
+            白天在「今日 → 待办」底部单手速记任务（左滑删除）；每晚 21:00 复习英语词卡；电脑端 Codex 通过 <code>/mcp</code> 读取 Handoff 活文档继续执行。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LIVE FULL-STACK INTERACTIVE DEMO -->
+    <section id="demo" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">03 · LIVE INTERACTIVE FULL-STACK DEMO</div>
+          <h2 class="section-title">产品 Demo：前端 App + 后端/电脑实时透视工作台</h2>
+          <p class="section-desc">
+            这不是静态截图。你可以在左侧手机里<strong>点击快捷场景或自由输入文字</strong>、<strong>切换 4 个 App 页签</strong>、<strong>给英语卡 FSRS 打分</strong>或<strong>拍板电脑回流决策</strong>；右侧后端工作台 4 个视角将全部实时联动。
+          </p>
+        </div>
+      </div>
+
+      <div class="demo-strip">
+        <div><strong>试试看：</strong> ① 点“噪音：今天天气”看 L0 如何拦截且不污染右侧电脑目录；② 点“查词”去「复习」页签打分；③ 切到右侧「MCP 联调」点击“模拟 Codex 回流新分歧”。</div>
+        <button id="demo-reset-all" class="btn" type="button">↻ 重置全部演示数据</button>
+      </div>
+
+      <div class="demo-layout">
+        <!-- Left: Phone App -->
+        <div class="phone-frame" aria-label="流记手机 App 实时交互原型">
+          <div class="phone-screen">
+            <div class="phone-status">
+              <span id="phone-clock">16:40</span>
+              <span class="phone-notch"></span>
+              <span>5G · 94%</span>
+            </div>
+            <div class="phone-top">
+              <div class="phone-app-title">
+                <span>流记 · 单一流</span>
+              </div>
+              <div class="phone-counters">
+                <button id="badge-review" class="p-badge" type="button">复习 1</button>
+                <button id="badge-decision" class="p-badge hot" type="button">待决策 1</button>
+              </div>
+            </div>
+
+            <!-- Dynamic Phone Content Area -->
+            <div id="phone-content" class="phone-content"></div>
+
+            <!-- Quick Scenarios (shown on stream tab) -->
+            <div id="phone-quick-bar" class="quick-pills">
+              <button class="q-pill" type="button" data-quick="coffee">📸 拍照：咖啡定价</button>
+              <button class="q-pill" type="button" data-quick="english">🔤 查词：先搁置</button>
+              <button class="q-pill" type="button" data-quick="seo">💡 想法：SEO 工具站</button>
+              <button class="q-pill" type="button" data-quick="noise">💬 噪音：今天天气</button>
+            </div>
+
+            <!-- Live Composer -->
+            <form id="phone-composer" class="phone-composer">
+              <input id="phone-input" type="text" placeholder="输入任意文字试试（如：英语怎么说… / 方案…）" autocomplete="off" />
+              <button class="send-btn" type="submit">发送</button>
+            </form>
+
+            <!-- 3 App Tabs -->
+            <div class="phone-tabbar" role="tablist" aria-label="手机 App 页签">
+              <button class="ptab active" type="button" data-ptab="stream"><span class="ico">💬</span><span>记录</span></button>
+              <button class="ptab" type="button" data-ptab="assets"><span class="ico">🗂️</span><span>卡片</span></button>
+              <button class="ptab" type="button" data-ptab="todo"><span class="ico">🌙</span><span>今日</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Live Backend & PC Workbench -->
+        <div class="workbench" aria-label="后端与电脑工具链实时透视工作台">
+          <div class="card-head">
+            <div class="tabs" role="tablist" aria-label="后端工作台视角">
+              <button class="tab-btn active" type="button" data-wbtab="trace">⚡ API &amp; 蒸馏流水线</button>
+              <button class="tab-btn" type="button" data-wbtab="db">🗄️ 实时数据库 (DB)</button>
+              <button class="tab-btn" type="button" data-wbtab="fs">💻 电脑同步目录 (zt/)</button>
+              <button class="tab-btn" type="button" data-wbtab="mcp">🔌 Codex MCP 联调</button>
+            </div>
+            <span id="wb-live-indicator" class="chip chip-teal">● 实时联动中</span>
+          </div>
+
+          <div id="wb-body" class="wb-body"></div>
+
+          <div class="wb-foot">
+            <span id="wb-summary-left">消息: 0 · 资产: 0 · 已拦截 L0 噪音: 0 条</span>
+            <span id="wb-summary-right" class="chip chip-slate">Sync Cursor seq=0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Frontend Architecture -->
+    <section id="frontend-arch" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">04 · FRONTEND ARCHITECTURE</div>
+          <h2 class="section-title">前端架构详解（React 19 PWA + iOS 快捷指令）</h2>
+          <p class="section-desc">
+            为什么不做原生 App？原生 App 需要 Mac/Xcode 与年费开发者账号；用 PWA 加主屏幕配合 3 个 iOS 快捷指令，即可覆盖拍照、听写、离线缓存、分享接收等几乎全部体验。
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">前端 4 层模块架构图</span>
+          <span class="chip chip-sky">Mobile-First PWA</span>
+        </div>
+        <div class="card-pad" style="padding: 16px 18px;">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 1040 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="流记前端四层架构图">
+              <!-- Tier 1 -->
+              <rect x="18" y="16" width="1004" height="68" rx="12" fill="#eff6ff" stroke="#bfdbfe"/>
+              <text x="34" y="38" font-size="10.8" font-weight="800" fill="#0369a1">01 · VIEW 视图展示层（4 个精简页签）</text>
+              <rect x="34" y="45" width="230" height="30" rx="7" fill="#fff" stroke="#93c5fd"/><text x="149" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">单一对话流（StreamView）</text>
+              <rect x="278" y="45" width="230" height="30" rx="7" fill="#fff" stroke="#93c5fd"/><text x="393" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">资产与活文档抽屉（AssetView）</text>
+              <rect x="522" y="45" width="230" height="30" rx="7" fill="#fff" stroke="#93c5fd"/><text x="637" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">FSRS 复习卡（ReviewView）</text>
+              <rect x="766" y="45" width="240" height="30" rx="7" fill="#fff" stroke="#93c5fd"/><text x="886" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">待办与拍板中心（TodoView）</text>
+
+              <!-- Tier 2 -->
+              <rect x="18" y="96" width="1004" height="68" rx="12" fill="#f0fdfa" stroke="#99f6e4"/>
+              <text x="34" y="118" font-size="10.8" font-weight="800" fill="#0f766e">02 · INTERACTION 交互与乐观渲染层</text>
+              <rect x="34" y="125" width="310" height="30" rx="7" fill="#fff" stroke="#5eead4"/><text x="189" y="144" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">SSE 流式打字机渲染器（Token Stream）</text>
+              <rect x="360" y="125" width="310" height="30" rx="7" fill="#fff" stroke="#5eead4"/><text x="515" y="144" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">气泡状态胶囊订阅器（Pill Patcher）</text>
+              <rect x="686" y="125" width="320" height="30" rx="7" fill="#fff" stroke="#5eead4"/><text x="846" y="144" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">多模态采集（Canvas 压缩 · 系统听写 · 分享）</text>
+
+              <!-- Tier 3 -->
+              <rect x="18" y="176" width="1004" height="68" rx="12" fill="#fffbeb" stroke="#fde68a"/>
+              <text x="34" y="198" font-size="10.8" font-weight="800" fill="#b45309">03 · STATE &amp; OFFLINE 本地状态与弱网引擎</text>
+              <rect x="34" y="205" width="310" height="30" rx="7" fill="#fff" stroke="#fcd34d"/><text x="189" y="224" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">TanStack Query（远程缓存 + 失效刷新）</text>
+              <rect x="360" y="205" width="310" height="30" rx="7" fill="#fff" stroke="#fcd34d"/><text x="515" y="224" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">IndexedDB / Dexie（离线发件箱 + 复习卡）</text>
+              <rect x="686" y="205" width="320" height="30" rx="7" fill="#fff" stroke="#fcd34d"/><text x="846" y="224" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">client_id 幂等重试队列（地铁/弱网不丢）</text>
+
+              <!-- Tier 4 -->
+              <rect x="18" y="256" width="1004" height="58" rx="12" fill="#f5f3ff" stroke="#ddd6fe"/>
+              <text x="34" y="278" font-size="10.8" font-weight="800" fill="#5b21b6">04 · TRANSPORT &amp; SHELL 通信协议与外壳</text>
+              <rect x="34" y="284" width="230" height="22" rx="6" fill="#fff" stroke="#c4b5fd"/><text x="149" y="299" text-anchor="middle" font-size="10.8" font-weight="700" fill="#4c1d95">REST Fetch + Bearer/Cookie</text>
+              <rect x="278" y="284" width="230" height="22" rx="6" fill="#fff" stroke="#c4b5fd"/><text x="393" y="299" text-anchor="middle" font-size="10.8" font-weight="700" fill="#4c1d95">EventSource (SSE 双向推流)</text>
+              <rect x="522" y="284" width="230" height="22" rx="6" fill="#fff" stroke="#c4b5fd"/><text x="637" y="299" text-anchor="middle" font-size="10.8" font-weight="700" fill="#4c1d95">Service Worker（资源缓存）</text>
+              <rect x="766" y="284" width="240" height="22" rx="6" fill="#fff" stroke="#c4b5fd"/><text x="886" y="299" text-anchor="middle" font-size="10.8" font-weight="700" fill="#4c1d95">iOS Shortcuts（轻点背面/分享）</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="eng-grid-4">
+        <div class="eng-card">
+          <h4>乐观 UI + 胶囊异步回填</h4>
+          <p>用户发送后 0ms 上屏，AI 回答流式输出；后台 3–8 秒蒸馏完成后通过 SSE 推送 <code>pill.updated</code>，无刷新更新气泡底部状态标签。</p>
+        </div>
+        <div class="eng-card">
+          <h4>弱网 / 离线幂等设计</h4>
+          <p>通勤无信号时先落盘 IndexedDB，并生成唯一 <code>client_id</code>；恢复网络后自动补发，后端按唯一索引去重，绝不重复入库。</p>
+        </div>
+        <div class="eng-card">
+          <h4>多模态端侧预处理</h4>
+          <p>拍照后先在浏览器 Canvas 压至最长边 1600px WebP，节省流量并降低视觉模型推理延迟；语音直接复用 iOS 原生听写，零识别成本。</p>
+        </div>
+        <div class="eng-card">
+          <h4>补齐第三方 AI 入口</h4>
+          <p>通过 iOS「轻点背面两下」触发快捷指令读取剪贴板/截图直传后端 API，兼容豆包、DeepSeek、夸克浏览器中产生的优质结论。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Backend Architecture & 4 Workers -->
+    <section id="backend-arch" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">05 · BACKEND ARCHITECTURE &amp; WORKERS</div>
+          <h2 class="section-title">后端架构详解：快慢路径分离 + 4 Worker 规格</h2>
+          <p class="section-desc">
+            技术栈采用 <strong>TypeScript + Hono + SQLite/D1 + 对象存储</strong>，同一套代码既可跑在国内 VPS（低延迟直连），也可零改迁至 Cloudflare Workers。
+          </p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-head">
+          <span class="card-title">后端系统架构图（同步 Fast Path vs 异步蒸馏 Pipeline vs 双协议出口）</span>
+          <span class="chip chip-amber">Event-Driven</span>
+        </div>
+        <div class="card-pad" style="padding: 16px 18px;">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 1080 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="流记后端架构图">
+              <defs>
+                <marker id="bkTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#0d9488"/></marker>
+                <marker id="bkAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#d97706"/></marker>
+                <marker id="bkViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#7c3aed"/></marker>
+              </defs>
+
+              <!-- Gateway -->
+              <rect x="20" y="138" width="144" height="140" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
+              <text x="92" y="176" text-anchor="middle" font-size="13" font-weight="800" fill="#0369a1">API Gateway</text>
+              <text x="92" y="198" text-anchor="middle" font-size="11" fill="#334155">Hono Router</text>
+              <text x="92" y="217" text-anchor="middle" font-size="10.5" fill="#64748b">Auth · Rate Limit</text>
+              <text x="92" y="236" text-anchor="middle" font-size="10.5" fill="#64748b">Schema Validation</text>
+              <text x="92" y="255" text-anchor="middle" font-size="10.5" fill="#0284c7">SSE Hub</text>
+
+              <!-- Fast Path -->
+              <rect x="204" y="24" width="600" height="106" rx="12" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.4"/>
+              <text x="222" y="47" font-size="10.8" font-weight="800" fill="#0f766e">FAST PATH · 同步在线通道（目标首字 &lt; 1.5s，不阻塞对话）</text>
+              <rect x="222" y="59" width="170" height="54" rx="9" fill="#fff" stroke="#5eead4"/><text x="307" y="83" text-anchor="middle" font-size="12" font-weight="750" fill="#0f172a">Stream Service</text><text x="307" y="100" text-anchor="middle" font-size="10" fill="#64748b">写 raw_messages + R2</text>
+              <rect x="414" y="59" width="176" height="54" rx="9" fill="#fff" stroke="#5eead4"/><text x="502" y="83" text-anchor="middle" font-size="12" font-weight="750" fill="#0f172a">Context Retriever</text><text x="502" y="100" text-anchor="middle" font-size="10" fill="#64748b">带入最近 10 轮 + 相关活文档</text>
+              <rect x="612" y="59" width="174" height="54" rx="9" fill="#fff" stroke="#0d9488" stroke-width="1.4"/><text x="699" y="83" text-anchor="middle" font-size="12" font-weight="750" fill="#0f766e">LLM Router</text><text x="699" y="100" text-anchor="middle" font-size="10" fill="#64748b">视觉 / 推理 / Embedding</text>
+              <line x1="164" y1="168" x2="204" y2="86" stroke="#0d9488" stroke-width="2" marker-end="url(#bkTeal)"/>
+              <line x1="392" y1="86" x2="410" y2="86" stroke="#0d9488" stroke-width="1.6" marker-end="url(#bkTeal)"/>
+              <line x1="590" y1="86" x2="608" y2="86" stroke="#0d9488" stroke-width="1.6" marker-end="url(#bkTeal)"/>
+
+              <!-- Async Path -->
+              <rect x="204" y="148" width="600" height="128" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.4"/>
+              <text x="222" y="171" font-size="10.8" font-weight="800" fill="#b45309">ASYNC PATH · 后台蒸馏队列（Job Queue + 重试死信保护）</text>
+              <rect x="222" y="186" width="128" height="72" rx="9" fill="#fff" stroke="#fcd34d"/><text x="286" y="210" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">W1 · Segmenter</text><text x="286" y="229" text-anchor="middle" font-size="10" fill="#475569">语义聚类</text><text x="286" y="245" text-anchor="middle" font-size="9.6" fill="#64748b">→ Episode</text>
+              <rect x="368" y="186" width="128" height="72" rx="9" fill="#fff" stroke="#fcd34d"/><text x="432" y="210" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">W2 · Gatekeeper</text><text x="432" y="229" text-anchor="middle" font-size="10" fill="#475569">价值分级</text><text x="432" y="245" text-anchor="middle" font-size="9.6" fill="#64748b">L0 / L1 / L2</text>
+              <rect x="514" y="186" width="132" height="72" rx="9" fill="#fff" stroke="#5eead4"/><text x="580" y="210" text-anchor="middle" font-size="11" font-weight="800" fill="#0f766e">W3 · Synthesizer</text><text x="580" y="229" text-anchor="middle" font-size="10" fill="#475569">Git-like Merge</text><text x="580" y="245" text-anchor="middle" font-size="9.6" fill="#64748b">活文档+卡片</text>
+              <rect x="664" y="186" width="122" height="72" rx="9" fill="#fff" stroke="#c4b5fd"/><text x="725" y="210" text-anchor="middle" font-size="11" font-weight="800" fill="#5b21b6">W4 · Scheduler</text><text x="725" y="229" text-anchor="middle" font-size="10" fill="#475569">FSRS / Handoff</text><text x="725" y="245" text-anchor="middle" font-size="9.6" fill="#64748b">推送事件</text>
+              <line x1="164" y1="210" x2="200" y2="210" stroke="#d97706" stroke-width="2" marker-end="url(#bkAmber)"/>
+              <line x1="350" y1="222" x2="364" y2="222" stroke="#d97706" stroke-width="1.6" marker-end="url(#bkAmber)"/>
+              <line x1="496" y1="222" x2="510" y2="222" stroke="#d97706" stroke-width="1.6" marker-end="url(#bkAmber)"/>
+              <line x1="646" y1="222" x2="660" y2="222" stroke="#0d9488" stroke-width="1.6" marker-end="url(#bkTeal)"/>
+
+              <!-- Storage -->
+              <rect x="204" y="296" width="600" height="98" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+              <text x="222" y="319" font-size="10.8" font-weight="800" fill="#334155">STORAGE &amp; INDEX · 持久层（可迁移、无厂商锁定）</text>
+              <rect x="222" y="330" width="136" height="48" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="290" y="352" text-anchor="middle" font-size="11.2" font-weight="750" fill="#0f172a">SQLite / D1</text><text x="290" y="368" text-anchor="middle" font-size="9.8" fill="#64748b">业务表 + 事件流</text>
+              <rect x="372" y="330" width="136" height="48" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="440" y="352" text-anchor="middle" font-size="11.2" font-weight="750" fill="#0f172a">FTS5 + Vector</text><text x="440" y="368" text-anchor="middle" font-size="9.8" fill="#64748b">混合 RRF 检索</text>
+              <rect x="522" y="330" width="136" height="48" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="590" y="352" text-anchor="middle" font-size="11.2" font-weight="750" fill="#0f172a">R2 / 本地对象</text><text x="590" y="368" text-anchor="middle" font-size="9.8" fill="#64748b">原图 · 语音 · PDF</text>
+              <rect x="672" y="330" width="114" height="48" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="729" y="352" text-anchor="middle" font-size="11.2" font-weight="750" fill="#0f172a">sync_events</text><text x="729" y="368" text-anchor="middle" font-size="9.8" fill="#64748b">增量游标 seq</text>
+              <line x1="580" y1="258" x2="580" y2="292" stroke="#0d9488" stroke-width="1.8" marker-end="url(#bkTeal)"/>
+              <line x1="725" y1="258" x2="725" y2="292" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#bkViolet)"/>
+
+              <!-- Export Column -->
+              <rect x="840" y="24" width="220" height="370" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.6"/>
+              <text x="950" y="50" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5b21b6">EXPORT &amp; AGENT 接口</text>
+
+              <rect x="858" y="72" width="184" height="90" rx="10" fill="#fff" stroke="#c4b5fd"/>
+              <text x="950" y="96" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">MCP Server (/mcp)</text>
+              <text x="950" y="116" text-anchor="middle" font-size="10.2" fill="#475569">memory.search · asset.get</text>
+              <text x="950" y="133" text-anchor="middle" font-size="10.2" fill="#475569">handoff.get · progress.report</text>
+              <text x="950" y="150" text-anchor="middle" font-size="9.8" fill="#7c3aed" font-weight="700">Streamable HTTP</text>
+
+              <rect x="858" y="182" width="184" height="84" rx="10" fill="#fff" stroke="#5eead4"/>
+              <text x="950" y="206" text-anchor="middle" font-size="12" font-weight="800" fill="#0f766e">增量同步 (/v1/changes)</text>
+              <text x="950" y="226" text-anchor="middle" font-size="10.2" fill="#475569">Python Agent 每 2 分钟拉取</text>
+              <text x="950" y="244" text-anchor="middle" font-size="10" fill="#0d9488" font-weight="700">投影至 e:/AI-Notes/zt/</text>
+
+              <rect x="858" y="286" width="184" height="88" rx="10" fill="#fff" stroke="#cbd5e1"/>
+              <text x="950" y="310" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">定时与备份 Job</text>
+              <text x="950" y="330" text-anchor="middle" font-size="10.2" fill="#475569">每日 SQLite 快照 + Git 备份</text>
+              <text x="950" y="348" text-anchor="middle" font-size="10.2" fill="#475569">FSRS 到期汇总推送</text>
+
+              <line x1="804" y1="344" x2="854" y2="224" stroke="#0d9488" stroke-width="1.8" marker-end="url(#bkTeal)"/>
+              <line x1="804" y1="316" x2="854" y2="118" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#bkViolet)"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">4 个后台蒸馏 Worker 详细工程规格表</span>
+          <span class="chip chip-slate">幂等 · 可重编译</span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="spec">
+            <thead>
+              <tr>
+                <th>Worker</th>
+                <th>触发条件</th>
+                <th>输入上下文</th>
+                <th>核心逻辑 / Prompt 策略</th>
+                <th>输出产物</th>
+                <th>失败降级</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>W1 · Segmenter</strong><br/><span style="color:var(--ink-3);font-size:11px;">语义切片</span></td>
+                <td>新消息写入 + 防抖 8s / 话题沉默 3m</td>
+                <td>最近 15 条 <code>raw_messages</code> + 活跃 Episode 摘要</td>
+                <td>判定语义连续性、剥离插播速查，允许跨天不连续轮次归入同一主题</td>
+                <td>新建或更新 <code>episodes</code></td>
+                <td>回退为按时间窗口切分，保留原始 <code>msg_seqs</code></td>
+              </tr>
+              <tr>
+                <td><strong>W2 · Gatekeeper</strong><br/><span style="color:var(--ink-3);font-size:11px;">价值门控</span></td>
+                <td>Episode 产生或追加轮次</td>
+                <td>Episode 完整对话 + 分类政策 JSON</td>
+                <td>严格评估复用价值与决策密度：<strong>L0</strong> 一次性噪音拦截；<strong>L1</strong> 原子卡片；<strong>L2</strong> 活文档/任务</td>
+                <td><code>value_tier</code> + <code>gate_reason</code></td>
+                <td>置信度不足时保底标为 L1 inbox，绝不误丢</td>
+              </tr>
+              <tr>
+                <td><strong>W3 · Synthesizer</strong><br/><span style="color:var(--ink-3);font-size:11px;">活文档合并</span></td>
+                <td>仅限 <code>value_tier ∈ {L1, L2}</code></td>
+                <td>Episode + 混合检索 Top-3 既有资产</td>
+                <td>英语/知识生成标准卡片；L2 执行 <strong>Git-like Merge</strong>，区分用户决策 vs AI 建议，保留否决链</td>
+                <td>新增/升版 <code>assets</code> + <code>asset_sources</code></td>
+                <td>JSON Schema 校验失败重试 2 次；仍失败存原文草稿</td>
+              </tr>
+              <tr>
+                <td><strong>W4 · Scheduler</strong><br/><span style="color:var(--ink-3);font-size:11px;">调度与回流</span></td>
+                <td>Asset 写入 或 Codex 调用 <code>progress.report</code></td>
+                <td>新资产 / FSRS 状态 / 待决策载荷</td>
+                <td>为英语卡写入 <code>ts-fsrs</code> 排期；写 <code>sync_events</code>；向手机 SSE 推送气泡胶囊或待拍板卡片</td>
+                <td><code>review_states</code> + <code>sync_events</code> + SSE</td>
+                <td>SSE 离线时持久保存，下次打开 App 增量拉取</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. API, Database DDL, MCP & Living Doc -->
+    <section id="api-data" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">06 · API, DATABASE &amp; PROTOCOL CONTRACT</div>
+          <h2 class="section-title">接口清单、数据库设计与协议契约</h2>
+          <p class="section-desc">
+            前后端契约与 MCP 协议完全收敛，既可直接拿去评审立项，也可直接拆成任务卡交给 Codex 实施。
+          </p>
+        </div>
+      </div>
+
+      <!-- ER SVG -->
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-head">
+          <span class="card-title">数据血缘与实体关系图（ER / Lineage）</span>
+          <span class="chip chip-teal">双向溯源</span>
+        </div>
+        <div class="card-pad" style="padding: 14px 18px;">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 980 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="数据血缘 ER 图">
+              <defs>
+                <marker id="erA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#64748b"/></marker>
+                <marker id="erT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#0d9488"/></marker>
+              </defs>
+              <rect x="20" y="24" width="194" height="148" rx="10" fill="#fff" stroke="#94a3b8" stroke-width="1.4"/>
+              <rect x="20" y="24" width="194" height="30" rx="10" fill="#f1f5f9"/><rect x="20" y="44" width="194" height="10" fill="#f1f5f9"/>
+              <text x="32" y="44" font-size="12" font-weight="800" fill="#0f172a">raw_messages</text>
+              <text x="32" y="75" font-size="10.8" font-family="monospace" fill="#334155">PK seq (INTEGER)</text>
+              <text x="32" y="95" font-size="10.8" font-family="monospace" fill="#334155">   role, modalities</text>
+              <text x="32" y="115" font-size="10.8" font-family="monospace" fill="#334155">   content, asset_ids</text>
+              <text x="32" y="135" font-size="10.8" font-family="monospace" fill="#334155">UQ client_id</text>
+              <text x="32" y="155" font-size="10.8" font-family="monospace" fill="#64748b">   created_at</text>
+
+              <line x1="214" y1="98" x2="256" y2="98" stroke="#64748b" stroke-width="1.7" marker-end="url(#erA)"/>
+              <rect x="260" y="24" width="184" height="148" rx="10" fill="#fff" stroke="#fbbf24" stroke-width="1.5"/>
+              <rect x="260" y="24" width="184" height="30" rx="10" fill="#fffbeb"/><rect x="260" y="44" width="184" height="10" fill="#fffbeb"/>
+              <text x="272" y="44" font-size="12" font-weight="800" fill="#92400e">episodes</text>
+              <text x="272" y="75" font-size="10.8" font-family="monospace" fill="#334155">PK id (TEXT)</text>
+              <text x="272" y="95" font-size="10.8" font-family="monospace" fill="#334155">   msg_seqs (JSON)</text>
+              <text x="272" y="115" font-size="10.8" font-family="monospace" fill="#334155">   topic_summary</text>
+              <text x="272" y="135" font-size="10.8" font-family="monospace" fill="#b45309">   value_tier L0|L1|L2</text>
+              <text x="272" y="155" font-size="10.8" font-family="monospace" fill="#64748b">   gate_reason</text>
+
+              <line x1="444" y1="98" x2="486" y2="98" stroke="#0d9488" stroke-width="1.7" marker-end="url(#erT)"/>
+              <rect x="490" y="14" width="218" height="168" rx="10" fill="#fff" stroke="#0d9488" stroke-width="1.8"/>
+              <rect x="490" y="14" width="218" height="30" rx="10" fill="#f0fdfa"/><rect x="490" y="34" width="218" height="10" fill="#f0fdfa"/>
+              <text x="502" y="34" font-size="12" font-weight="800" fill="#0f766e">assets</text>
+              <text x="502" y="65" font-size="10.8" font-family="monospace" fill="#334155">PK id, version (INT)</text>
+              <text x="502" y="85" font-size="10.8" font-family="monospace" fill="#334155">   type doc|eng|card|task</text>
+              <text x="502" y="105" font-size="10.8" font-family="monospace" fill="#334155">   project, title, body_md</text>
+              <text x="502" y="125" font-size="10.8" font-family="monospace" fill="#0f766e">   rejected_options (JSON)</text>
+              <text x="502" y="145" font-size="10.8" font-family="monospace" fill="#334155">   status, sync_eligible</text>
+              <text x="502" y="165" font-size="10.8" font-family="monospace" fill="#64748b">   updated_at</text>
+
+              <line x1="708" y1="62" x2="758" y2="62" stroke="#64748b" stroke-width="1.5" marker-end="url(#erA)"/>
+              <rect x="762" y="20" width="198" height="76" rx="10" fill="#fff" stroke="#93c5fd" stroke-width="1.4"/>
+              <text x="774" y="42" font-size="11.5" font-weight="800" fill="#0369a1">review_states (FSRS)</text>
+              <text x="774" y="62" font-size="10.5" font-family="monospace" fill="#334155">FK asset_id · stability</text>
+              <text x="774" y="80" font-size="10.5" font-family="monospace" fill="#334155">difficulty · due_at · lapses</text>
+
+              <line x1="708" y1="138" x2="758" y2="138" stroke="#64748b" stroke-width="1.5" marker-end="url(#erA)"/>
+              <rect x="762" y="110" width="198" height="72" rx="10" fill="#fff" stroke="#c4b5fd" stroke-width="1.4"/>
+              <text x="774" y="132" font-size="11.5" font-weight="800" fill="#5b21b6">sync_events</text>
+              <text x="774" y="152" font-size="10.5" font-family="monospace" fill="#334155">PK seq · asset_id · op</text>
+              <text x="774" y="169" font-size="10.5" font-family="monospace" fill="#64748b">GET /v1/changes?since=seq</text>
+
+              <path d="M 599 182 L 599 212 L 117 212 L 117 176" fill="none" stroke="#0d9488" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#erT)"/>
+              <rect x="242" y="198" width="256" height="24" rx="999" fill="#f0fdfa" stroke="#99f6e4"/>
+              <text x="370" y="214" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">asset_sources（双向溯源至原始消息 seq）</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spec Tabs -->
+      <div class="card">
+        <div class="card-head">
+          <div class="tabs" role="tablist" aria-label="接口与契约切换">
+            <button class="tab-btn active" type="button" data-spectab="rest">REST API 完整清单</button>
+            <button class="tab-btn" type="button" data-spectab="ddl">数据库 DDL (SQLite)</button>
+            <button class="tab-btn" type="button" data-spectab="mcp">MCP 4 工具协议</button>
+            <button class="tab-btn" type="button" data-spectab="doc">Living Doc 模板</button>
+          </div>
+          <span class="chip chip-slate">Contract v1</span>
+        </div>
+        <div id="spec-content"></div>
+      </div>
+    </section>
+
+    <!-- 7. Fullstack Deployment, App Packaging & PC AI Integration -->
+    <section id="deploy" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">07 · FULLSTACK DEPLOYMENT, APP BUILD &amp; PC AGENT SYNC</div>
+          <h2 class="section-title">前后端怎么部署？App 打包与电脑端 AI 接入全指南</h2>
+          <p class="section-desc">
+            同一套代码支持 <strong>Cloudflare Workers + D1 / Docker VPS / Vercel 预览</strong> 三种后端部署，前端自动适配 <strong>Web PWA / Android APK / iOS Xcode</strong>，电脑端可通过<strong>同步文件夹</strong>或<strong>双模式 MCP</strong> 接入 DeepSeek、Codex 与 Cursor。
+          </p>
+        </div>
+      </div>
+
+      <!-- Deployment Topology SVG -->
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-head">
+          <span class="card-title">前后端全链路部署拓扑图（移动端 App / PWA ⇄ 云端后端 ⇄ 电脑本地 AI）</span>
+          <span class="chip chip-teal">Production Ready</span>
+        </div>
+        <div class="card-pad" style="padding: 16px 18px;">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 1080 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="前后端全链路部署拓扑图">
+              <defs>
+                <marker id="dpTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#0d9488"/></marker>
+                <marker id="dpViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#7c3aed"/></marker>
+              </defs>
+
+              <!-- Column 1: Clients -->
+              <rect x="20" y="20" width="290" height="240" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+              <text x="165" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">① 手机与网页三端（同一套 React 代码）</text>
+              <rect x="38" y="66" width="254" height="52" rx="10" fill="#fff" stroke="#0d9488" stroke-width="1.4"/>
+              <text x="165" y="88" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">Android 原生 APK（Capacitor）</text>
+              <text x="165" y="106" text-anchor="middle" font-size="10" fill="#0f766e">releases/FlowNote-v2.9-debug.apk (5.27 MB)</text>
+
+              <rect x="38" y="130" width="254" height="52" rx="10" fill="#fff" stroke="#93c5fd" stroke-width="1.4"/>
+              <text x="165" y="152" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">iPhone / 桌面 PWA &amp; iOS 工程</text>
+              <text x="165" y="170" text-anchor="middle" font-size="10" fill="#0369a1">Safari 添加主屏幕 · apps/web/ios/App.xcodeproj</text>
+
+              <rect x="38" y="194" width="254" height="50" rx="10" fill="#f0fdfa" stroke="#99f6e4"/>
+              <text x="165" y="216" text-anchor="middle" font-size="10.6" font-weight="700" fill="#0f766e">App 内「偏好 → 云端服务器连接」</text>
+              <text x="165" y="233" text-anchor="middle" font-size="9.8" fill="#475569">填写后端 HTTPS 地址 + 可选 AUTH_TOKEN</text>
+
+              <!-- Arrow 1 -> 2 -->
+              <line x1="310" y1="140" x2="386" y2="140" stroke="#0d9488" stroke-width="2.2" marker-end="url(#dpTeal)"/>
+              <text x="348" y="128" text-anchor="middle" font-size="9.8" font-weight="700" fill="#0f766e">HTTPS / CORS</text>
+              <text x="348" y="156" text-anchor="middle" font-size="9.4" fill="#64748b">REST + SSE</text>
+
+              <!-- Column 2: Backend -->
+              <rect x="392" y="20" width="300" height="240" rx="14" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.6"/>
+              <text x="542" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#0f766e">② 后端部署（三选一，0 Node 锁定）</text>
+              <rect x="410" y="66" width="264" height="54" rx="10" fill="#fff" stroke="#0d9488" stroke-width="1.6"/>
+              <text x="542" y="88" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f766e">A. Cloudflare Workers + D1 ⭐ 推荐</text>
+              <text x="542" y="106" text-anchor="middle" font-size="10" fill="#475569">deploy-cloudflare.bat · 免费持久化 + HTTPS</text>
+
+              <rect x="410" y="132" width="264" height="52" rx="10" fill="#fff" stroke="#cbd5e1"/>
+              <text x="542" y="154" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">B. 自有 VPS Docker（如 zhitree.top）</text>
+              <text x="542" y="172" text-anchor="middle" font-size="10" fill="#475569">docker compose up -d · ./data SQLite 持久卷</text>
+
+              <rect x="410" y="196" width="264" height="48" rx="10" fill="#fffbeb" stroke="#fde68a"/>
+              <text x="542" y="216" text-anchor="middle" font-size="11" font-weight="750" fill="#b45309">C. Vercel 预览 / 本地 start.bat</text>
+              <text x="542" y="233" text-anchor="middle" font-size="9.8" fill="#64748b">含 /v1/* · /mcp · upload_texts 鉴权保护</text>
+
+              <!-- Arrow 2 -> 3 -->
+              <line x1="692" y1="108" x2="764" y2="108" stroke="#0d9488" stroke-width="2" marker-end="url(#dpTeal)"/>
+              <text x="728" y="96" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f766e">/v1/changes</text>
+              <line x1="692" y1="186" x2="764" y2="186" stroke="#7c3aed" stroke-width="2" marker-end="url(#dpViolet)"/>
+              <text x="728" y="174" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5b21b6">/mcp (双向)</text>
+
+              <!-- Column 3: PC AI Agents -->
+              <rect x="770" y="20" width="290" height="240" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+              <text x="915" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">③ 电脑端 DeepSeek &amp; AI Agent</text>
+              <rect x="788" y="66" width="254" height="72" rx="10" fill="#fff" stroke="#5eead4" stroke-width="1.4"/>
+              <text x="915" y="88" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">方式一：sync-pc.bat 同步目录</text>
+              <text x="915" y="106" text-anchor="middle" font-size="9.9" fill="#0f766e">INDEX.md · TODO.md · 卡片 .md</text>
+              <text x="915" y="123" text-anchor="middle" font-size="9.8" fill="#64748b">uploads/*.extracted.md · 保护 local/</text>
+
+              <rect x="788" y="150" width="254" height="94" rx="10" fill="#fff" stroke="#c4b5fd" stroke-width="1.4"/>
+              <text x="915" y="172" text-anchor="middle" font-size="11.5" font-weight="750" fill="#5b21b6">方式二：MCP 5 工具双向闭环</text>
+              <text x="915" y="191" text-anchor="middle" font-size="9.9" fill="#475569">HTTP: https://域名/mcp</text>
+              <text x="915" y="208" text-anchor="middle" font-size="9.9" fill="#475569">stdio: agent/mcp_bridge.py</text>
+              <text x="915" y="226" text-anchor="middle" font-size="9.6" fill="#7c3aed">Codex · Cursor · Cherry Studio (DeepSeek)</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project Directory Tree & Module Responsibilities -->
+      <div id="project-tree" class="card" style="margin-bottom: 16px;">
+        <div class="card-head">
+          <span class="card-title">前后端项目文件夹结构与模块职责（<code>e:/AI-Notes/zhitree/</code>）</span>
+          <span class="chip chip-slate">Monorepo · 单代码库多端复用</span>
+        </div>
+        <div class="card-pad" style="padding: 16px 18px;">
+          <div class="deploy-grid-2" style="align-items: stretch;">
+            <pre class="cmd-pre" style="font-size: 11.2px; line-height: 1.56;">e:/AI-Notes/zhitree/
+├── apps/
+│   ├── server/src/          # 后端服务（Hono + SQLite / D1）
+│   │   ├── routes.ts        #   REST API + /v1/* + /mcp + /share/*
+│   │   ├── db.ts            #   SQL 抽象 + Schema + upload_texts 缓存
+│   │   ├── docParser.ts     #   零依赖 DOCX / XLSX 解析器（纯 Web API）
+│   │   ├── llm.ts           #   对话 / 识图 / 导图精炼 / 生图 / ASR
+│   │   ├── extractor.ts     #   0-Token TextRank + SimHash 自动归并
+│   │   ├── pipeline.ts      #   10轮热窗口 + 重点穿透 + 按需成卡
+│   │   ├── mcp.ts           #   5 工具 Streamable HTTP MCP Server
+│   │   ├── fsrs.ts          #   晚间英语 FSRS 间隔复习调度
+│   │   ├── settings.ts      #   后端集中密钥与环境变量覆盖
+│   │   ├── sse.ts           #   实时事件推送总线
+│   │   ├── d1-driver.ts     #   Cloudflare D1 驱动适配器
+│   │   ├── worker.ts        #   Cloudflare Workers 入口（0 node:）
+│   │   ├── node-driver.ts   #   Node 24 node:sqlite 驱动
+│   │   └── index.ts         #   本地 / Docker 启动入口（加载 .env）
+│   │
+│   └── web/                 # 前端 React + Vite + Capacitor 原生壳
+│       ├── src/
+│       │   ├── App.tsx      #   主壳（记录 / 卡片 / 今日 / 后台分屏）
+│       │   ├── api.ts       #   可配置跨源 API 客户端 + SSE
+│       │   ├── styles.css   #   高级极简 + 移动端专属触控层
+│       │   ├── components/  #   15 个 UI 组件（Stream / Assets /
+│       │   │                #   Todo / Review / Camera / Export 等）
+│       │   ├── utils/       #   pdfExtractor.ts (懒加载) · exportHarness.ts
+│       │   ├── hooks/       #   useVoiceRecorder.ts（32kbps 轻语音）
+│       │   └── data/        #   skills.ts（专家 Skill 模板库）
+│       ├── dist/            #   Vite 构建产物（Web 与 App 共用）
+│       ├── capacitor.config.ts
+│       ├── android/         #   Capacitor Android 原生工程
+│       └── ios/             #   Capacitor iOS Xcode 工程
+│
+├── api/index.ts             # Vercel Serverless 入口
+├── migrations/0001_init.sql # Cloudflare D1 初始化迁移（含 upload_texts）
+├── agent/                   # 电脑端 Python 零依赖工具集
+│   ├── sync.py              #   增量投影（INDEX / TODO / 卡片 / 提取文本）
+│   ├── mcp_bridge.py        #   stdio ↔ HTTP MCP 协议桥接器
+│   └── asr_local.py         #   可选本地离线 SenseVoice 语音服务
+├── data/zhitree.sqlite      # 本地 / Docker 持久化数据库
+├── releases/                # 预编译安装包产出
+│   └── FlowNote-v2.9-debug.apk
+├── start.bat · dev.bat · sync-pc.bat
+├── deploy-cloudflare.bat · deploy-vercel.bat · build-android-apk.bat
+└── wrangler.jsonc · vercel.json · Dockerfile · docker-compose.yml · .env.example</pre>
+
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <div style="padding: 12px 14px; border-radius: 12px; background: var(--teal-bg); border: 1px solid var(--teal-soft); font-size: 12.6px; line-height: 1.6; color: var(--ink-2);">
+                <strong style="color: var(--teal-dark); display: block; margin-bottom: 4px;">1. 后端层 · <code>apps/server/src/</code> &amp; <code>api/</code></strong>
+                除 <code>index.ts</code> / <code>node-driver.ts</code> / <code>api/index.ts</code> 外，其余 <strong>12 个核心模块严格 0 <code>node:</code> 导入</strong>，只依赖标准 Web API（<code>fetch</code> / <code>DecompressionStream</code> / <code>TextDecoder</code>）。因此改一次业务代码，同时运行在 <strong>本地 Node 24、Cloudflare Workers + D1、Vercel 与 Docker</strong> 上。
+              </div>
+
+              <div style="padding: 12px 14px; border-radius: 12px; background: var(--sky-bg); border: 1px solid var(--sky-soft); font-size: 12.6px; line-height: 1.6; color: var(--ink-2);">
+                <strong style="color: var(--sky-dark); display: block; margin-bottom: 4px;">2. 前端与原生 App · <code>apps/web/</code></strong>
+                日常 UI 开发全部在 <code>src/</code>（<code>components/</code> 含 15 个组件，如 <code>StreamView</code>、<code>AssetsView</code>、<code>SwipeToDelete</code>、<code>CameraCaptureModal</code>、<code>ExportModal</code>、<code>BackendPanel</code>）；执行 <code>npm run build</code> 输出到 <code>dist/</code> 后，<strong>网页 PWA 直接托管，Android 与 iOS 通过 <code>npx cap sync</code> 原样封装为原生 App</strong>，无需重写第二套界面。
+              </div>
+
+              <div style="padding: 12px 14px; border-radius: 12px; background: var(--violet-bg); border: 1px solid #ddd6fe; font-size: 12.6px; line-height: 1.6; color: var(--ink-2);">
+                <strong style="color: var(--violet-dark); display: block; margin-bottom: 4px;">3. 电脑端工具集 · <code>agent/</code></strong>
+                纯 Python 3 标准库（零第三方包依赖）：<code>sync.py</code> 负责把云端卡片、<code>TODO.md</code>、<code>INDEX.md</code> 与 <code>uploads/*.extracted.md</code> 拉回本地目录；<code>mcp_bridge.py</code> 为只支持 <code>stdio</code> 的本地 DeepSeek 客户端桥接 <code>/mcp</code>；<code>asr_local.py</code> 可选启动免费离线语音转写。
+              </div>
+
+              <div style="padding: 12px 14px; border-radius: 12px; background: var(--amber-bg); border: 1px solid var(--amber-soft); font-size: 12.6px; line-height: 1.6; color: var(--ink-2);">
+                <strong style="color: var(--amber-dark); display: block; margin-bottom: 4px;">4. 数据、迁移与产物 · <code>data/</code> <code>migrations/</code> <code>releases/</code></strong>
+                <code>data/zhitree.sqlite</code> 保存本地全部消息、卡片、附件与密钥配置（Docker 部署时挂载持久卷）；<code>migrations/0001_init.sql</code> 专供 Cloudflare D1 远端建表升级；<code>releases/FlowNote-v2.9-debug.apk</code> 为可直接发给测试者的 Android 安装包。完整步骤见 <code>DEPLOY_AND_TEST.md</code>。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Backend Deploy Cards -->
+      <div class="deploy-grid-3">
+        <div class="deploy-card" style="--d-color: var(--teal);">
+          <h3><span>方案 A · Cloudflare D1</span><span class="chip chip-teal">⭐ 推荐持久化</span></h3>
+          <p>免费、零运维、自带全球 HTTPS。填入 D1 ID 并写入密钥后，一键完成前端构建、数据库迁移（含 <code>upload_texts</code>）与上线。</p>
+          <pre class="cmd-pre"># 1. 首次创建 D1 数据库
+npx wrangler login
+npx wrangler d1 create zhitree-db
+# 把 database_id 填入 wrangler.jsonc
+
+# 2. 写入云端密钥（不进前端）
+npx wrangler secret put OPENAI_BASE_URL
+npx wrangler secret put OPENAI_API_KEY
+npx wrangler secret put OPENAI_MODEL
+npx wrangler secret put AUTH_TOKEN
+
+# 3. 一键构建迁移上线
+deploy-cloudflare.bat</pre>
+        </div>
+
+        <div class="deploy-card" style="--d-color: var(--sky);">
+          <h3><span>方案 B · Docker 自托管</span><span class="chip chip-sky">自有域名 / VPS</span></h3>
+          <p>适合部署到 <code>zhitree.top</code> 等自有服务器，数据持久化在宿主 <code>./data</code>。配合 Nginx/Caddy 反代开启 HTTPS（录音和拍照必需）。</p>
+          <pre class="cmd-pre"># 1. 准备 .env（参考 .env.example）
+cp .env.example .env
+
+# 2. 一键构建并后台启动
+docker compose up -d --build
+
+# 3. 反代示例（Caddy 自动 HTTPS）
+# flownote.zhitree.top {
+#   reverse_proxy 127.0.0.1:3080
+# }</pre>
+        </div>
+
+        <div class="deploy-card" style="--d-color: var(--amber);">
+          <h3><span>方案 C · 本地 / Vercel 预览</span><span class="chip chip-amber">快速演示</span></h3>
+          <p>本地双击 <code>start.bat</code> 立即使用。Vercel 适合给测试者快速发临时在线链接，但 <code>/tmp/zhitree.sqlite</code> 冷启动会重置，长期自用请选 A 或 B。</p>
+          <pre class="cmd-pre"># 本地一键启动（含架构页 /architecture）
+start.bat
+
+# Vercel 一键部署在线预览
+deploy-vercel.bat
+# 或 npm run deploy:vercel
+
+# 健康与 MCP 探活检查
+curl https://你的后端域名/health
+curl https://你的后端域名/mcp</pre>
+        </div>
+      </div>
+
+      <!-- 2 Columns: App Build + PC DeepSeek/MCP Setup -->
+      <div class="deploy-grid-2">
+        <div class="deploy-card" style="--d-color: var(--emerald);">
+          <h3><span>📱 移动端 App 打包与内测分发</span><span class="chip chip-teal">Android + iOS</span></h3>
+          <p>采用 <strong>React + Capacitor</strong> 原生壳，100% 复用 v2.9.1 全功能。已预编译 <code>releases/FlowNote-v2.9-debug.apk</code>（5.27 MB）并生成 iOS Xcode 工程。</p>
+          <pre class="cmd-pre"># 方式 1：直接发通用 APK 给测试者
+# 装好后点 App 右上角「偏好 → 云端服务器连接」填入域名
+
+# 方式 2：打出内置后端地址的免配置 APK
+build-android-apk.bat https://你的后端域名
+
+# iPhone 内测（立即可用）
+# Safari 打开 HTTPS 后端地址 → 分享 → 添加到主屏幕
+
+# 原生 iOS 编译（macOS + Xcode）
+cd apps/web &amp;&amp; npx cap open ios</pre>
+        </div>
+
+        <div class="deploy-card" style="--d-color: var(--violet);">
+          <h3><span>💻 电脑端 DeepSeek / Codex / MCP 接入</span><span class="chip chip-violet">双向闭环</span></h3>
+          <p><strong>单向读文件</strong>运行 <code>sync-pc.bat</code> 自动投影 <code>INDEX.md</code>、<code>TODO.md</code>、卡片与 <code>uploads/*.extracted.md</code>；<strong>双向任务回流</strong>直连 <code>/mcp</code>（HTTP 或 stdio 桥接）。</p>
+          <pre class="cmd-pre"># 1. 启动本地文件夹同步（遵循 App 同步频率）
+sync-pc.bat https://你的后端域名 e:\AI-Notes\zt 可选TOKEN
+
+# 2. HTTP MCP 配置（Cursor / Cherry Studio / Claude）
+{ "mcpServers": { "flownote": {
+  "url": "https://你的后端域名/mcp",
+  "headers": { "Authorization": "Bearer 你的AUTH_TOKEN" }
+}}}
+
+# 3. 仅支持 stdio 的客户端（零依赖桥接器）
+{ "mcpServers": { "flownote": {
+  "command": "python",
+  "args": ["e:\\AI-Notes\\zhitree\\agent\\mcp_bridge.py",
+           "--url", "https://你的后端域名/mcp"]
+}}}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Competitive Positioning & Roadmap -->
+    <section id="roadmap" class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">08 · COMPETITIVE GAP &amp; EVOLUTION ROADMAP</div>
+          <h2 class="section-title">行业定位对比与大厂落地演进路线</h2>
+          <p class="section-desc">
+            为什么闪念贝壳、Get 笔记、腾讯 ima、flomo 即使开放了 MCP 也无法替代本方案？因为它们只做了“手动记录 → 导出读取”的后半截。
+          </p>
+        </div>
+      </div>
+
+      <div class="gap-grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">2×2 战略空白象限图</span>
+            <span class="chip chip-teal">差异化壁垒</span>
+          </div>
+          <div class="card-pad" style="padding: 12px 14px;">
+            <div class="svg-wrap">
+              <svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="产品定位 2x2 象限图">
+                <rect x="58" y="30" width="290" height="136" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+                <rect x="354" y="30" width="290" height="136" rx="9" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.8" stroke-dasharray="6 4"/>
+                <rect x="58" y="172" width="290" height="136" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+                <rect x="354" y="172" width="290" height="136" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+                <line x1="58" y1="169" x2="650" y2="169" stroke="#94a3b8" stroke-width="1.4"/>
+                <line x1="351" y1="312" x2="351" y2="24" stroke="#94a3b8" stroke-width="1.4"/>
+                <text x="351" y="16" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">资产沉淀 + 标准 MCP 出口</text>
+                <text x="351" y="330" text-anchor="middle" font-size="11" fill="#64748b">封闭对话记录（聊完即沉底）</text>
+                <text x="26" y="169" text-anchor="middle" font-size="10.5" fill="#64748b" transform="rotate(-90 26 169)">前置分类负担重</text>
+                <text x="664" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e" transform="rotate(90 664 102)">单一流 · 零分类</text>
+
+                <circle cx="195" cy="86" r="6.5" fill="#0284c7" fill-opacity="0.2" stroke="#0284c7" stroke-width="1.8"/><text x="207" y="90" font-size="11.5" font-weight="700" fill="#0f172a">闪念贝壳</text>
+                <circle cx="115" cy="122" r="6.5" fill="#0284c7" fill-opacity="0.2" stroke="#0284c7" stroke-width="1.8"/><text x="127" y="126" font-size="11.5" font-weight="700" fill="#0f172a">Get 笔记</text>
+                <circle cx="222" cy="134" r="6.5" fill="#6366f1" fill-opacity="0.2" stroke="#6366f1" stroke-width="1.8"/><text x="234" y="138" font-size="11.5" font-weight="700" fill="#0f172a">腾讯 ima</text>
+                <circle cx="115" cy="70" r="6.5" fill="#10b981" fill-opacity="0.2" stroke="#10b981" stroke-width="1.8"/><text x="127" y="74" font-size="11.5" font-weight="700" fill="#0f172a">flomo</text>
+
+                <circle cx="470" cy="222" r="6.5" fill="#64748b" fill-opacity="0.2" stroke="#475569" stroke-width="1.8"/><text x="482" y="226" font-size="11.5" font-weight="700" fill="#0f172a">ChatGPT</text>
+                <circle cx="420" cy="264" r="6.5" fill="#64748b" fill-opacity="0.2" stroke="#475569" stroke-width="1.8"/><text x="432" y="268" font-size="11.5" font-weight="700" fill="#0f172a">DeepSeek</text>
+                <circle cx="534" cy="268" r="6.5" fill="#64748b" fill-opacity="0.2" stroke="#475569" stroke-width="1.8"/><text x="546" y="272" font-size="11.5" font-weight="700" fill="#0f172a">豆包 / 夸克</text>
+
+                <rect x="412" y="66" width="186" height="68" rx="12" fill="#fff" stroke="#0d9488" stroke-width="2.2"/>
+                <text x="505" y="94" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">流记 · FlowNote</text>
+                <text x="505" y="116" text-anchor="middle" font-size="10.6" font-weight="700" fill="#0f766e">单流 + 后台蒸馏 + 回流闭环</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">能力对比矩阵（现有工具覆盖约 30%–50%）</span>
+          </div>
+          <div class="tbl-wrap">
+            <table class="spec">
+              <thead>
+                <tr>
+                  <th>核心需求</th>
+                  <th>闪念</th>
+                  <th>Get 笔记</th>
+                  <th>ima / flomo</th>
+                  <th style="background:var(--teal-bg);color:var(--teal-dark);">流记</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>单一连续多轮流</td><td><span class="st st-no">孤立卡</span></td><td><span class="st st-part">弱</span></td><td><span class="st st-no">割裂</span></td><td style="background:var(--teal-bg);"><span class="st st-yes">✓ 原生</span></td></tr>
+                <tr><td>后台静默切片去噪</td><td><span class="st st-no">手动</span></td><td><span class="st st-no">全量入库</span></td><td><span class="st st-no">无</span></td><td style="background:var(--teal-bg);"><span class="st st-yes">✓ L0拦截</span></td></tr>
+                <tr><td>活文档合并+否决链</td><td><span class="st st-no">堆文件</span></td><td><span class="st st-no">堆文件</span></td><td><span class="st st-part">仅问答</span></td><td style="background:var(--teal-bg);"><span class="st st-yes">✓ Merge</span></td></tr>
+                <tr><td>英语 FSRS 复习闭环</td><td><span class="st st-no">无</span></td><td><span class="st st-no">无</span></td><td><span class="st st-no">无</span></td><td style="background:var(--teal-bg);"><span class="st st-yes">✓ 内置</span></td></tr>
+                <tr><td>MCP 接续电脑任务</td><td><span class="st st-yes">✓ 原生</span></td><td><span class="st st-yes">✓ 官方</span></td><td><span class="st st-part">社区MCP</span></td><td style="background:var(--teal-bg);"><span class="st st-yes">✓ 双向</span></td></tr>
+                <tr><td>电脑回流手机单流</td><td><span class="st st-no">无</span></td><td><span class="st st-no">无</span></td><td><span class="st st-no">无</span></td><td style="background:var(--teal-bg);"><span class="st st-yes">✓ 原生</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="roadmap-grid">
+        <div class="road-card" style="--road-color: var(--teal);">
+          <div class="road-phase">PHASE 1 · 个人原型验证（2–3 周）</div>
+          <h3>不限 Token 跑通效果上限</h3>
+          <p>用最强推理模型验证“前台单流 + 后台蒸馏”的真实体验，建立日常对话回放评测集。</p>
+          <ul>
+            <li>单流 React PWA + 4 个页签 + 快捷指令导入</li>
+            <li>Hono + SQLite + 4 异步蒸馏 Worker</li>
+            <li>本地 Markdown 投影 + Codex 4 工具 MCP 实测</li>
+          </ul>
+          <div class="road-metric">验收：手机聊完 → 电脑 Codex 零解释开干</div>
+        </div>
+        <div class="road-card" style="--road-color: var(--sky);">
+          <div class="road-phase">PHASE 2 · 大厂规模化降本</div>
+          <h3>分级模型路由压降 80%+ 成本</h3>
+          <p>大厂落地时将高频切片与 L0 门控切给轻量小模型/规则，强模型仅处理 L2 级活文档 Merge。</p>
+          <ul>
+            <li>Segmenter：时间窗口 + Embedding 余弦 + 小模型</li>
+            <li>Gatekeeper：小模型直接过滤 70% 的 L0 噪音</li>
+            <li>Synthesizer：微批处理减少重复上下文 Token</li>
+          </ul>
+          <div class="road-metric">目标：单用户日均成本压低一个数量级</div>
+        </div>
+        <div class="road-card" style="--road-color: var(--violet);">
+          <div class="road-phase">PHASE 3 · 生态壁垒与平台化</div>
+          <h3>个人决策层与 Agent Context</h3>
+          <p>从大厂现有的“浅层偏好记忆”跃迁为可溯源、可演进的决策史，构筑高迁移壁垒。</p>
+          <ul>
+            <li>开放标准 Context Schema 连接 IDE / 办公 Agent</li>
+            <li>跨项目决策冲突提醒与认知演变回溯</li>
+            <li>完整数据主权：Markdown + JSON 随时迁出</li>
+          </ul>
+          <div class="road-metric">壁垒：不可替代的决策链与跨端闭环</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="footer-inner">
+        <span><strong>流记 · FlowNote v2.9.1</strong> — 产品交互、前后端架构、云端部署、App 打包与电脑端 AI 接入</span>
+        <span>完整文档见 DEPLOY_AND_TEST.md &amp; README.md · 支持打印 / 导出 PDF</span>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      /* ---------------- Unified Live Demo State ---------------- */
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function nowHM() {
+        var d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function nowISO() {
+        return new Date().toISOString().slice(11, 19);
+      }
+
+      function createInitialState() {
+        return {
+          seq: 1108,
+          syncSeq: 41,
+          l0Blocked: 2,
+          phoneTab: 'stream',     // stream | assets | review | todo
+          assetFilter: 'all',
+          expandedAssetId: 'doc_seo_tools',
+          wbTab: 'trace',         // trace | db | fs | mcp
+          dbTable: 'assets',
+          selectedFile: 'handoff/seo-tools.md',
+          reviewRevealed: false,
+          reviewFeedback: '',
+          messages: [
+            {
+              id: 'm1', seq: 1101, role: 'user',
+              text: '早上想到一个点子：做个 SEO 长尾词聚合工具站，不要重 SaaS，太慢了。'
+            },
+            {
+              id: 'm2', seq: 1102, role: 'ai',
+              text: '赞同跳过重账号与支付。先聚焦 500 个高意图长尾词静态页，验证收录率与导流转化。',
+              pill: { tier: 'L2', label: '✓ 已合并 · seo-tools.md (Handoff)', assetId: 'doc_seo_tools' }
+            },
+            {
+              id: 'm3', seq: 1108, role: 'pc',
+              decisionId: 'dec_deploy',
+              title: '已完成 SEO 工具站 MVP 脚手架，检测到 1 个架构分歧待拍板：',
+              options: [
+                { key: 'vps', label: 'A. 国内 VPS + Node + SQLite（低延迟直连）' },
+                { key: 'cf', label: 'B. Cloudflare Workers + D1（零运维）' }
+              ],
+              chosen: null
+            }
+          ],
+          episodes: [
+            { id: 'ep_101', msg_seqs: [1101, 1102], topic_summary: 'SEO 工具站定位与否决重 SaaS', value_tier: 'L2', gate_reason: '含明确目标与方案取舍' },
+            { id: 'ep_100', msg_seqs: [1095], topic_summary: '地铁几点末班车', value_tier: 'L0', gate_reason: '一次性常识速查，拦截同步' }
+          ],
+          assets: [
+            {
+              id: 'doc_seo_tools',
+              type: 'living_doc',
+              tier: 'L2',
+              project: 'seo-tools',
+              version: 3,
+              file: 'handoff/seo-tools.md',
+              badge: '',
+              title: 'SEO 长尾词工具站（Handoff）',
+              summary: '聚焦静态长尾词聚合站验证收录，已否决重 SaaS 架构，等待部署方案拍板。',
+              body: '## 核心结论\n以静态长尾词聚合页作为首个 MVP，跳过重账号与支付体系，优先验证前 500 个长尾词收录。\n\n## 用户决策\n- 优先追求上线速度与可验证流量。\n\n## 被否决方案及原因\n- 重 SaaS 架构：研发与冷启动周期过长。\n\n## 待拍板 / 下一步\n- [ ] 选择部署架构：国内 VPS vs Cloudflare Workers\n- [ ] 接入长尾词 JSON 静态生成器',
+              rejected: ['重 SaaS 架构（周期过长）'],
+              sources: [1101, 1102],
+              status: 'needs_decision'
+            },
+            {
+              id: 'eng_circle_back',
+              type: 'english_card',
+              tier: 'L1',
+              project: 'english',
+              version: 1,
+              file: 'cards/english/circle-back.md',
+              badge: '',
+              title: 'circle back later（回头再跟进）',
+              summary: '会议上暂时没结论、约定晚些同步进展时使用。',
+              body: '## 中文场景\n会上讨论卡住了，想说“我们晚点再跟进这件事”。\n\n## 自然表达\n- Let\'s circle back on this tomorrow morning.\n\n## 高频搭配\n- circle back with the team / circle back once ready\n\n## 复习题\n如何用一句话自然地结束无结论的讨论并约下次同步？',
+              rejected: [],
+              sources: [1088],
+              status: 'active'
+            }
+          ],
+          reviews: [
+            {
+              id: 'rev_1',
+              asset_id: 'eng_circle_back',
+              front: '会议上讨论暂时没结论，你想说：“我们明早再跟进这件事。”',
+              back: 'Let\'s circle back on this tomorrow morning.',
+              collocations: 'circle back with sb. / revisit this later',
+              stability: 2.4,
+              due_label: '今日到期',
+              lapses: 0
+            }
+          ],
+          todos: [
+            { id: 't1', text: '【决策】SEO 工具站部署方案：VPS vs Cloudflare', done: false, kind: 'decision', assetId: 'doc_seo_tools' },
+            { id: 't2', text: '准备前 500 个长尾关键词清单（JSON）', done: false, kind: 'task', assetId: 'doc_seo_tools' }
+          ],
+          syncEvents: [
+            { seq: 40, asset_id: 'eng_circle_back', op: 'asset.created', at: '12:04:12' },
+            { seq: 41, asset_id: 'doc_seo_tools', op: 'handoff.updated', at: '16:28:11' }
+          ],
+          traces: [
+            {
+              id: 'tr_init',
+              time: '16:28:11',
+              method: 'POST',
+              kind: 'http',
+              path: '/v1/stream/messages → 200 SSE + 202 Queued',
+              steps: [
+                { k: '01 SEGMENTER', txt: '聚合 seq:[1101,1102] → ep_101', cls: 'ok' },
+                { k: '02 GATEKEEPER', txt: '判定 L2（含目标与否决）', cls: 'ok' },
+                { k: '03 SYNTHESIZER', txt: 'Merge → seo-tools.md v3', cls: 'ok' },
+                { k: '04 SCHEDULER', txt: '写 sync_events #41 · 回填胶囊', cls: 'vio' }
+              ]
+            }
+          ],
+          mcpLogs: [
+            {
+              time: '16:28:11',
+              tool: 'handoff.get',
+              req: '{ "project": "seo-tools" }',
+              res: '200 OK · 返回 Living Doc v3 + rejected_options[1]（零 L0 噪音）'
+            },
+            {
+              time: '16:31:45',
+              tool: 'progress.report',
+              req: '{ "project": "seo-tools", "needs_decision": ["vps","cf"] }',
+              res: '200 OK · 已向手机单流注入决策卡片 dec_deploy'
+            }
+          ],
+          binaryAssets: []
+        };
+      }
+
+      var state = createInitialState();
+
+      /* ---------------- Helper Logic ---------------- */
+      function addTrace(method, path, steps, kind) {
+        state.traces.unshift({
+          id: 'tr_' + Date.now() + Math.random().toString(16).slice(2, 5),
+          time: nowISO(),
+          method: method,
+          kind: kind || 'http',
+          path: path,
+          steps: steps
+        });
+      }
+
+      function upsertFileBadge(assetId, badge) {
+        state.assets.forEach(function (a) {
+          if (a.id === assetId) a.badge = badge;
+        });
+      }
+
+      function pushDecisionCardToStream(decisionId, assetId, title, options) {
+        state.seq += 1;
+        state.messages.push({
+          id: 'm_' + state.seq,
+          seq: state.seq,
+          role: 'pc',
+          decisionId: decisionId,
+          assetId: assetId,
+          title: title,
+          options: options,
+          chosen: null
+        });
+        state.todos.unshift({
+          id: 'td_' + decisionId,
+          text: '【决策】' + title.replace(/：$/, ''),
+          done: false,
+          kind: 'decision',
+          assetId: assetId
+        });
+      }
+
+      function processMessage(text, presetKey) {
+        var trimmed = (text || '').trim();
+        if (!trimmed) return;
+
+        // 1. Append user message
+        state.seq += 1;
+        var uSeq = state.seq;
+        var imageTag = presetKey === 'coffee' ? '📷 coffee_pack.jpg (已压缩 180KB)' : '';
+        state.messages.push({
+          id: 'm_' + uSeq,
+          seq: uSeq,
+          role: 'user',
+          text: trimmed,
+          imageTag: imageTag
+        });
+
+        // 2. Classify (deterministic smart simulation)
+        var mode = presetKey || '';
+        if (!mode) {
+          if (/天气|你好|几点|吃什么|谢谢|哈哈|在吗|晚安/.test(trimmed)) mode = 'noise';
+          else if (/英语|单词|怎么说|表达|翻译|词组|短语/.test(trimmed)) mode = 'english';
+          else if (/想法|项目|方案|分析|定价|架构|开发|创业|商业|seo|咖啡|品牌|产品/i.test(trimmed)) mode = 'idea_custom';
+          else mode = 'knowledge';
+        }
+
+        state.seq += 1;
+        var aSeq = state.seq;
+        var epId = 'ep_' + uSeq;
+
+        if (mode === 'noise') {
+          state.l0Blocked += 1;
+          state.episodes.unshift({
+            id: epId, msg_seqs: [uSeq, aSeq],
+            topic_summary: trimmed.slice(0, 18),
+            value_tier: 'L0',
+            gate_reason: '一次性查询，无长期复用价值'
+          });
+          state.messages.push({
+            id: 'm_' + aSeq, seq: aSeq, role: 'ai',
+            text: '已收到，这是即时问答回复（模拟：今天多云转晴 22°C，适合出门）。这类一次性信息不会进入你的电脑知识库。',
+            pill: { tier: 'L0', label: '一次性查询 · 已拦截，未入库' }
+          });
+          addTrace('POST', '/v1/stream/messages → 200 SSE + 202 Queued', [
+            { k: '01 SEGMENTER', txt: 'seq:[' + uSeq + ',' + aSeq + '] → ' + epId, cls: 'ok' },
+            { k: '02 GATEKEEPER', txt: '判定 L0 DROP（噪音拦截）', cls: 'drop' },
+            { k: '03 SYNTHESIZER', txt: '跳过编译 · 零 Token 浪费', cls: 'drop' },
+            { k: '04 SCHEDULER', txt: '不同步电脑 · 仅留原始流', cls: 'drop' }
+          ]);
+        } else if (mode === 'coffee') {
+          state.episodes.unshift({
+            id: epId, msg_seqs: [uSeq, aSeq],
+            topic_summary: '挂耳咖啡定价与复购分析',
+            value_tier: 'L2',
+            gate_reason: '包含定价假设、图片证据与待验证任务'
+          });
+          state.binaryAssets.push('assets/coffee_pack.jpg');
+          var coffeeAsset = state.assets.find(function (a) { return a.id === 'doc_brand'; });
+          if (!coffeeAsset) {
+            coffeeAsset = {
+              id: 'doc_brand',
+              type: 'living_doc',
+              tier: 'L2',
+              project: 'brand-research',
+              version: 1,
+              file: 'projects/brand-research.md',
+              badge: 'NEW',
+              title: '消费品牌研究（活文档）',
+              summary: '挂耳咖啡 69元/10包偏礼赠溢价；日饮复购需测算单杯 < 5元与办公试饮渠道。',
+              body: '## 核心结论\n联名溢价支撑礼赠但不驱动日饮复购，核心卡点是单杯成本。\n\n## 证据与附件\n- 原图：assets/coffee_pack.jpg（69元/10包）\n\n## 被否决思路\n- 仅靠联名包装拉动高频复购（LTV 无法覆盖获客）\n\n## 待验证任务\n- [ ] 对比头部 3 个挂耳品牌单杯售价带',
+              rejected: ['仅靠联名溢价做日饮复购'],
+              sources: [uSeq, aSeq],
+              status: 'active'
+            };
+            state.assets.unshift(coffeeAsset);
+            state.todos.unshift({ id: 't_coffee', text: '对比头部 3 个挂耳品牌单杯售价带', done: false, kind: 'task', assetId: 'doc_brand' });
+          } else {
+            coffeeAsset.version += 1;
+            coffeeAsset.sources.push(uSeq, aSeq);
+            coffeeAsset.badge = 'UPD';
+          }
+          state.syncSeq += 1;
+          state.syncEvents.unshift({ seq: state.syncSeq, asset_id: 'doc_brand', op: 'asset.merged', at: nowISO() });
+          state.selectedFile = 'projects/brand-research.md';
+          state.messages.push({
+            id: 'm_' + aSeq, seq: aSeq, role: 'ai',
+            text: '溢价来自礼赠心智而非日饮刚需。复购关键在单杯成本 < 5 元，建议先推办公场景小包装试饮装。原图已关联。',
+            pill: { tier: 'L2', label: '✓ 已合并 · brand-research.md', assetId: 'doc_brand' }
+          });
+          addTrace('POST', '/v1/stream/messages (multipart) → 200 SSE', [
+            { k: '01 SEGMENTER', txt: '视觉+文本聚类 → ' + epId, cls: 'ok' },
+            { k: '02 GATEKEEPER', txt: '判定 L2（商业分析+原图）', cls: 'ok' },
+            { k: '03 SYNTHESIZER', txt: 'Merge → brand-research.md v' + coffeeAsset.version, cls: 'ok' },
+            { k: '04 SCHEDULER', txt: '同步原图 + 任务 · seq #' + state.syncSeq, cls: 'vio' }
+          ]);
+        } else if (mode === 'english') {
+          var isPresetEng = presetKey === 'english';
+          var engId = isPresetEng ? 'eng_put_on_hold' : 'eng_' + uSeq;
+          var existingEng = state.assets.find(function (a) { return a.id === engId; });
+          state.episodes.unshift({
+            id: epId, msg_seqs: [uSeq, aSeq],
+            topic_summary: isPresetEng ? '表达：先搁置等数据' : ('英语：' + trimmed.slice(0, 14)),
+            value_tier: 'L1',
+            gate_reason: '可长期复用的语言表达资产'
+          });
+          var expr = isPresetEng ? 'Let\'s put this on hold until the data comes in.' : 'That\'s a great point — let me note that expression down.';
+          var titleText = isPresetEng ? 'put on hold（先搁置）' : trimmed.replace(/英语怎么说|怎么表达|翻译|["“”？?]/g, '').trim().slice(0, 18) || '新英语表达';
+          var fname = isPresetEng ? 'cards/english/put-on-hold.md' : ('cards/english/card-' + uSeq + '.md');
+          if (!existingEng) {
+            state.assets.unshift({
+              id: engId, type: 'english_card', tier: 'L1', project: 'english', version: 1,
+              file: fname, badge: 'NEW', title: titleText,
+              summary: expr,
+              body: '## 中文场景\n' + trimmed + '\n\n## 自然英文表达\n- ' + expr + '\n\n## 高频搭配\n- ' + (isPresetEng ? 'put sth on hold / pending further data / table the discussion' : 'in this context / natural phrasing') + '\n\n## 复习题\n在真实工作场景中口头造句 1 次。',
+              rejected: [], sources: [uSeq, aSeq], status: 'active'
+            });
+            state.reviews.unshift({
+              id: 'rev_' + uSeq, asset_id: engId,
+              front: isPresetEng ? '“这个事情我们先搁置，等数据出来再决定。”' : trimmed,
+              back: expr,
+              collocations: isPresetEng ? 'put sth on hold / table the discussion' : 'contextual collocation',
+              stability: 1.0, due_label: '今日新增', lapses: 0
+            });
+          } else {
+            existingEng.version += 1;
+            existingEng.badge = 'UPD';
+          }
+          state.syncSeq += 1;
+          state.syncEvents.unshift({ seq: state.syncSeq, asset_id: engId, op: 'card.scheduled', at: nowISO() });
+          state.selectedFile = fname;
+          state.messages.push({
+            id: 'm_' + aSeq, seq: aSeq, role: 'ai',
+            text: isPresetEng ? '最自然的是："Let\'s put this on hold until the data comes in." 也可说 table the discussion。' : '已为你整理该表达的语境、搭配与复习题，并自动排入今日 FSRS 复习队列。',
+            pill: { tier: 'L1', label: '✓ 已存英语卡 · 已排入复习', assetId: engId }
+          });
+          addTrace('POST', '/v1/stream/messages → 200 SSE + 202 Queued', [
+            { k: '01 SEGMENTER', txt: '单轮语境切片 → ' + epId, cls: 'l1' },
+            { k: '02 GATEKEEPER', txt: '判定 L1（原子英语卡）', cls: 'l1' },
+            { k: '03 SYNTHESIZER', txt: '生成 ' + fname.split('/').pop(), cls: 'l1' },
+            { k: '04 SCHEDULER', txt: 'FSRS 排期 + seq #' + state.syncSeq, cls: 'vio' }
+          ]);
+        } else if (mode === 'seo') {
+          var seo = state.assets.find(function (a) { return a.id === 'doc_seo_tools'; });
+          seo.version += 1;
+          seo.sources.push(uSeq, aSeq);
+          seo.badge = 'UPD';
+          seo.body += '\n\n## 新增补充（v' + seo.version + '）\n- ' + trimmed;
+          state.episodes.unshift({
+            id: epId, msg_seqs: [uSeq, aSeq],
+            topic_summary: 'SEO 工具站需求补充',
+            value_tier: 'L2', gate_reason: '命中既有项目 seo-tools，触发增量 Merge'
+          });
+          state.syncSeq += 1;
+          state.syncEvents.unshift({ seq: state.syncSeq, asset_id: 'doc_seo_tools', op: 'handoff.merged', at: nowISO() });
+          state.selectedFile = 'handoff/seo-tools.md';
+          state.messages.push({
+            id: 'm_' + aSeq, seq: aSeq, role: 'ai',
+            text: '已把这条约束增量合并进 seo-tools.md（v' + seo.version + '），晚上电脑端 Codex 读取 Handoff 时会自动生效。',
+            pill: { tier: 'L2', label: '✓ 已更新 Handoff · seo-tools.md v' + seo.version, assetId: 'doc_seo_tools' }
+          });
+          addTrace('POST', '/v1/stream/messages → 200 SSE + 202 Queued', [
+            { k: '01 SEGMENTER', txt: '跨天关联 seo-tools → ' + epId, cls: 'ok' },
+            { k: '02 GATEKEEPER', txt: '判定 L2（更新 Handoff）', cls: 'ok' },
+            { k: '03 SYNTHESIZER', txt: 'Merge → seo-tools.md v' + seo.version, cls: 'ok' },
+            { k: '04 SCHEDULER', txt: '同步事件 seq #' + state.syncSeq, cls: 'vio' }
+          ]);
+        } else if (mode === 'idea_custom') {
+          var idNew = 'doc_' + uSeq;
+          var fileNew = 'projects/note-' + uSeq + '.md';
+          state.episodes.unshift({
+            id: epId, msg_seqs: [uSeq, aSeq],
+            topic_summary: trimmed.slice(0, 18),
+            value_tier: 'L2', gate_reason: '含方案/分析意图，升级为活文档'
+          });
+          state.assets.unshift({
+            id: idNew, type: 'living_doc', tier: 'L2', project: 'custom-' + uSeq, version: 1,
+            file: fileNew, badge: 'NEW', title: trimmed.slice(0, 20),
+            summary: '由单流自由输入自动编译的 L2 活文档，已同步电脑目录。',
+            body: '## 原始观点\n' + trimmed + '\n\n## 核心假设\n- 待补充验证指标与最小原型路径。\n\n## 下一步\n- [ ] 在电脑端继续细化或交由 Codex 实现。',
+            rejected: [], sources: [uSeq, aSeq], status: 'active'
+          });
+          state.syncSeq += 1;
+          state.syncEvents.unshift({ seq: state.syncSeq, asset_id: idNew, op: 'asset.created', at: nowISO() });
+          state.selectedFile = fileNew;
+          state.messages.push({
+            id: 'm_' + aSeq, seq: aSeq, role: 'ai',
+            text: '不错的切入点！后台已将其识别为 L2 活文档并同步至电脑，后续继续讨论会自动 Merge 到这份文件。',
+            pill: { tier: 'L2', label: '✓ 已新建活文档 · ' + fileNew.split('/').pop(), assetId: idNew }
+          });
+          addTrace('POST', '/v1/stream/messages → 200 SSE + 202 Queued', [
+            { k: '01 SEGMENTER', txt: '新建话题 → ' + epId, cls: 'ok' },
+            { k: '02 GATEKEEPER', txt: '判定 L2（方案/分析意图）', cls: 'ok' },
+            { k: '03 SYNTHESIZER', txt: '新建 ' + fileNew.split('/').pop(), cls: 'ok' },
+            { k: '04 SCHEDULER', txt: 'sync_events #' + state.syncSeq + ' → PC', cls: 'vio' }
+          ]);
+        } else {
+          var kId = 'card_' + uSeq;
+          var kFile = 'cards/knowledge/card-' + uSeq + '.md';
+          state.episodes.unshift({
+            id: epId, msg_seqs: [uSeq, aSeq],
+            topic_summary: trimmed.slice(0, 18),
+            value_tier: 'L1', gate_reason: '可复用知识点，编译为 L1 卡片'
+          });
+          state.assets.unshift({
+            id: kId, type: 'knowledge_card', tier: 'L1', project: 'general', version: 1,
+            file: kFile, badge: 'NEW', title: trimmed.slice(0, 20),
+            summary: '自动提炼为 L1 原子知识卡并同步到电脑 zt/cards/。',
+            body: '## 核心内容\n' + trimmed + '\n\n## 关联建议\n- 可在后续讨论中自动并入相关项目活文档。',
+            rejected: [], sources: [uSeq, aSeq], status: 'active'
+          });
+          state.syncSeq += 1;
+          state.syncEvents.unshift({ seq: state.syncSeq, asset_id: kId, op: 'card.created', at: nowISO() });
+          state.selectedFile = kFile;
+          state.messages.push({
+            id: 'm_' + aSeq, seq: aSeq, role: 'ai',
+            text: '已记录并回答。后台已将其提炼为 L1 知识卡片，可在「资产」页签和右侧电脑目录中查看。',
+            pill: { tier: 'L1', label: '✓ 已存知识卡 · ' + kFile.split('/').pop(), assetId: kId }
+          });
+          addTrace('POST', '/v1/stream/messages → 200 SSE + 202 Queued', [
+            { k: '01 SEGMENTER', txt: '切片 → ' + epId, cls: 'l1' },
+            { k: '02 GATEKEEPER', txt: '判定 L1（知识卡片）', cls: 'l1' },
+            { k: '03 SYNTHESIZER', txt: '生成 ' + kFile.split('/').pop(), cls: 'l1' },
+            { k: '04 SCHEDULER', txt: 'sync_events #' + state.syncSeq, cls: 'vio' }
+          ]);
+        }
+
+        renderAll();
+        var pcEl = document.getElementById('phone-content');
+        if (state.phoneTab === 'stream') pcEl.scrollTop = pcEl.scrollHeight;
+      }
+
+      function resolveDecision(decisionId, choiceKey) {
+        var msg = state.messages.find(function (m) { return m.decisionId === decisionId; });
+        if (!msg || msg.chosen) return;
+        msg.chosen = choiceKey;
+
+        var chosenOpt = msg.options.find(function (o) { return o.key === choiceKey; });
+        var rejectedOpt = msg.options.find(function (o) { return o.key !== choiceKey; });
+        var asset = state.assets.find(function (a) { return a.id === (msg.assetId || 'doc_seo_tools'); });
+
+        if (asset) {
+          asset.version += 1;
+          asset.status = 'ready_for_codex';
+          asset.badge = 'UPD';
+          state.seq += 1;
+          asset.sources.push(state.seq);
+          if (rejectedOpt) asset.rejected.push(rejectedOpt.label);
+          asset.body += '\n\n## ✅ 已确认决策（v' + asset.version + '）\n- 采用：' + chosenOpt.label + '\n- 否决：' + (rejectedOpt ? rejectedOpt.label : '无');
+          state.selectedFile = asset.file;
+        }
+
+        state.todos.forEach(function (t) {
+          if (t.id === 'td_' + decisionId || (decisionId === 'dec_deploy' && t.id === 't1')) t.done = true;
+        });
+
+        state.syncSeq += 1;
+        state.syncEvents.unshift({ seq: state.syncSeq, asset_id: asset ? asset.id : 'doc_seo_tools', op: 'decision.confirmed', at: nowISO() });
+        state.mcpLogs.unshift({
+          time: nowISO(),
+          tool: 'EVENT decision.confirmed',
+          req: '{ "decision_id": "' + decisionId + '", "choice": "' + choiceKey + '" }',
+          res: 'Merged v' + (asset ? asset.version : '?') + ' · Codex 已解除阻塞'
+        });
+
+        addTrace('POST', '/v1/decisions/' + decisionId + '/resolve → 200 OK', [
+          { k: '01 EVENT', txt: '记录用户最终决策 seq:' + state.seq, cls: 'vio' },
+          { k: '02 MERGE', txt: '写入采用项 + 被否决方案', cls: 'ok' },
+          { k: '03 SYNC', txt: 'sync_events #' + state.syncSeq + ' → PC', cls: 'ok' },
+          { k: '04 UNBLOCK', txt: '通知 Codex 继续执行', cls: 'vio' }
+        ], 'mcp');
+
+        renderAll();
+      }
+
+      function rateReview(reviewId, gradeLabel, days) {
+        var idx = state.reviews.findIndex(function (r) { return r.id === reviewId; });
+        if (idx === -1) return;
+        var card = state.reviews[idx];
+        card.stability = Math.max(0.5, Number((card.stability * (days >= 3 ? 2.1 : 0.8)).toFixed(1)));
+        state.reviews.splice(idx, 1);
+        state.reviewRevealed = false;
+        state.reviewFeedback = '已评分「' + gradeLabel + '」：FSRS 排期 ' + days + ' 天后复习（稳定性 ' + card.stability + 'd）。';
+        state.syncSeq += 1;
+        state.syncEvents.unshift({ seq: state.syncSeq, asset_id: card.asset_id, op: 'review.graded(' + gradeLabel + ')', at: nowISO() });
+
+        addTrace('POST', '/v1/review/' + reviewId + ' → 200 OK', [
+          { k: '01 INPUT', txt: '评分：' + gradeLabel, cls: 'l1' },
+          { k: '02 FSRS', txt: '新稳定性 ' + card.stability + 'd', cls: 'l1' },
+          { k: '03 DUE', txt: '下次到期：+' + days + ' 天', cls: 'ok' },
+          { k: '04 SYNC', txt: 'sync_events #' + state.syncSeq, cls: 'vio' }
+        ]);
+        renderAll();
+      }
+
+      /* ---------------- Render Phone ---------------- */
+      function renderPhone() {
+        var pendingDecisions = state.messages.filter(function (m) { return m.role === 'pc' && !m.chosen; }).length;
+        var revBadge = document.getElementById('badge-review');
+        var decBadge = document.getElementById('badge-decision');
+        revBadge.textContent = '复习 ' + state.reviews.length;
+        decBadge.textContent = '待决策 ' + pendingDecisions;
+        decBadge.className = 'p-badge' + (pendingDecisions > 0 ? ' hot' : '');
+
+        document.querySelectorAll('.ptab').forEach(function (b) {
+          var t = b.getAttribute('data-ptab');
+          b.classList.toggle('active', t === state.phoneTab || (t === 'todo' && state.phoneTab === 'review'));
+        });
+
+        var showStreamControls = state.phoneTab === 'stream';
+        document.getElementById('phone-quick-bar').style.display = showStreamControls ? 'flex' : 'none';
+        document.getElementById('phone-composer').style.display = showStreamControls ? 'flex' : 'none';
+
+        var container = document.getElementById('phone-content');
+
+        if (state.phoneTab === 'stream') {
+          container.innerHTML = state.messages.map(function (m) {
+            if (m.role === 'user') {
+              return (
+                '<div class="msg user"><div class="bubble">' +
+                  (m.imageTag ? '<div class="msg-img-tag">' + esc(m.imageTag) + '</div><br/>' : '') +
+                  esc(m.text) +
+                '</div></div>'
+              );
+            }
+            if (m.role === 'ai') {
+              var pillHtml = '';
+              if (m.pill) {
+                var pCls = m.pill.tier === 'L0' ? 'l0' : (m.pill.tier === 'L1' ? 'l1' : '');
+                var attr = m.pill.assetId ? ' data-jump-asset="' + esc(m.pill.assetId) + '"' : '';
+                pillHtml = '<button class="msg-pill ' + pCls + '" type="button"' + attr + '>' + esc(m.pill.label) + '</button>';
+              }
+              return '<div class="msg ai"><div class="bubble">' + esc(m.text) + '</div>' + pillHtml + '</div>';
+            }
+            // PC Codex decision message
+            var btns = m.options.map(function (o) {
+              var cls = 'dec-btn';
+              var tag = '选择';
+              if (m.chosen === o.key) { cls += ' selected'; tag = '✓ 已选'; }
+              else if (m.chosen && m.chosen !== o.key) { cls += ' rejected'; tag = '已否决'; }
+              return '<button class="' + cls + '" type="button" data-dec-id="' + esc(m.decisionId) + '" data-dec-key="' + esc(o.key) + '"><span>' + esc(o.label) + '</span><span>' + tag + '</span></button>';
+            }).join('');
+            var pcPill = m.chosen
+              ? '<span class="msg-pill done">✓ 已拍板并同步电脑 · Codex 已解除阻塞</span>'
+              : '<span class="msg-pill dec">⏳ 电脑等待拍板 · 点击上方选项</span>';
+            return (
+              '<div class="msg pc"><div class="bubble">' +
+                '<div style="font-size:10.5px;font-weight:800;color:var(--violet-dark);margin-bottom:4px;">🖥 电脑端 · Codex MCP 回流</div>' +
+                '<div>' + esc(m.title) + '</div>' +
+                '<div class="dec-btns">' + btns + '</div>' +
+              '</div>' + pcPill + '</div>'
+            );
+          }).join('');
+        } else if (state.phoneTab === 'assets') {
+          var filtered = state.assets.filter(function (a) {
+            if (state.assetFilter === 'all') return true;
+            if (state.assetFilter === 'L2') return a.tier === 'L2';
+            if (state.assetFilter === 'L1') return a.tier === 'L1';
+            return true;
+          });
+          var filterHtml =
+            '<div style="display:flex;gap:5px;margin-bottom:4px;">' +
+              '<button class="q-pill" style="' + (state.assetFilter === 'all' ? 'background:var(--teal-bg);border-color:var(--teal);color:var(--teal-dark);' : '') + '" data-afilter="all">全部 (' + state.assets.length + ')</button>' +
+              '<button class="q-pill" style="' + (state.assetFilter === 'L2' ? 'background:var(--teal-bg);border-color:var(--teal);color:var(--teal-dark);' : '') + '" data-afilter="L2">L2 活文档</button>' +
+              '<button class="q-pill" style="' + (state.assetFilter === 'L1' ? 'background:var(--sky-bg);border-color:var(--sky);color:var(--sky-dark);' : '') + '" data-afilter="L1">L1 卡片</button>' +
+            '</div>';
+          var cardsHtml = filtered.map(function (a) {
+            var isOpen = state.expandedAssetId === a.id;
+            var tierChip = a.tier === 'L2' ? 'chip-teal' : 'chip-sky';
+            return (
+              '<div class="asset-card' + (isOpen ? ' highlight' : '') + '" data-toggle-asset="' + esc(a.id) + '">' +
+                '<div class="asset-meta">' +
+                  '<span class="chip ' + tierChip + '">' + a.tier + ' · v' + a.version + '</span>' +
+                  '<span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">' + esc(a.file) + '</span>' +
+                '</div>' +
+                '<div class="asset-title">' + esc(a.title) + '</div>' +
+                '<div class="asset-sum">' + esc(a.summary) + '</div>' +
+                (isOpen ? (
+                  '<div class="asset-detail">' +
+                    '<div style="white-space:pre-wrap;">' + esc(a.body) + '</div>' +
+                    '<div style="margin-top:6px;font-family:var(--font-mono);font-size:10px;color:var(--teal-dark);">溯源 seq: [' + a.sources.join(', ') + ']</div>' +
+                  '</div>'
+                ) : '') +
+              '</div>'
+            );
+          }).join('');
+          container.innerHTML = filterHtml + cardsHtml;
+        } else if (state.phoneTab === 'review') {
+          var fb = state.reviewFeedback
+            ? '<div style="padding:8px 10px;border-radius:9px;background:var(--teal-bg);border:1px solid var(--teal-soft);font-size:11.4px;color:var(--teal-dark);">' + esc(state.reviewFeedback) + '</div>'
+            : '';
+          if (state.reviews.length === 0) {
+            container.innerHTML = fb +
+              '<div class="review-card" style="text-align:center;">' +
+                '<div style="font-size:28px;">🎉</div>' +
+                '<div class="review-front">今日到期卡片已全部复习完！</div>' +
+                '<div style="font-size:11.6px;color:var(--ink-2);">回「单流」点“🔤 查词：先搁置”或输入任意英文问题，可立即生成新复习卡。</div>' +
+              '</div>';
+          } else {
+            var r = state.reviews[0];
+            container.innerHTML = fb +
+              '<div class="review-card">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                  '<span class="chip chip-sky">FSRS · 剩余 ' + state.reviews.length + ' 张</span>' +
+                  '<span style="font-size:10.5px;color:var(--ink-3);">稳定性 ' + r.stability + 'd</span>' +
+                '</div>' +
+                '<div class="review-front">' + esc(r.front) + '</div>' +
+                (state.reviewRevealed ? (
+                  '<div class="review-back">' +
+                    '<div style="font-weight:800;margin-bottom:4px;">' + esc(r.back) + '</div>' +
+                    '<div style="font-size:11px;color:var(--ink-2);">搭配：' + esc(r.collocations) + '</div>' +
+                  '</div>' +
+                  '<div style="font-size:10.8px;color:var(--ink-3);text-align:center;">请自评掌握程度（触发 FSRS 算法排期）</div>' +
+                  '<div class="rate-grid">' +
+                    '<button class="rate-btn r1" type="button" data-rate="' + esc(r.id) + '" data-g="重来" data-d="0.1">重来<br/>10m</button>' +
+                    '<button class="rate-btn r2" type="button" data-rate="' + esc(r.id) + '" data-g="困难" data-d="1">困难<br/>1d</button>' +
+                    '<button class="rate-btn r3" type="button" data-rate="' + esc(r.id) + '" data-g="良好" data-d="3">良好<br/>3d</button>' +
+                    '<button class="rate-btn r4" type="button" data-rate="' + esc(r.id) + '" data-g="熟练" data-d="7">熟练<br/>7d</button>' +
+                  '</div>'
+                ) : (
+                  '<button id="btn-reveal-review" class="btn btn-primary" type="button" style="justify-content:center;">显示参考表达与搭配</button>'
+                )) +
+              '</div>';
+          }
+        } else {
+          container.innerHTML =
+            '<div style="font-size:11.2px;color:var(--ink-3);padding:0 2px;">来自手机提取的任务 &amp; 电脑回流的待决策项</div>' +
+            state.todos.map(function (t) {
+              return (
+                '<label class="todo-item' + (t.done ? ' done' : '') + '">' +
+                  '<input type="checkbox" data-todo="' + esc(t.id) + '"' + (t.done ? ' checked' : '') + ' />' +
+                  '<span class="todo-txt">' + esc(t.text) + '</span>' +
+                '</label>'
+              );
+            }).join('');
+        }
+      }
+
+      /* ---------------- Render Workbench ---------------- */
+      function renderWorkbench() {
+        document.querySelectorAll('[data-wbtab]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-wbtab') === state.wbTab);
+        });
+
+        document.getElementById('wb-summary-left').textContent =
+          '消息: ' + state.messages.length +
+          ' · 资产: ' + state.assets.length +
+          ' · 复习卡: ' + state.reviews.length +
+          ' · 已拦截 L0 噪音: ' + state.l0Blocked + ' 条';
+        document.getElementById('wb-summary-right').textContent = 'Sync Cursor seq=' + state.syncSeq;
+
+        var body = document.getElementById('wb-body');
+
+        if (state.wbTab === 'trace') {
+          body.innerHTML = '<div class="trace-list">' + state.traces.map(function (tr) {
+            return (
+              '<div class="trace-entry">' +
+                '<div class="trace-head">' +
+                  '<span><span class="trace-method ' + (tr.kind === 'mcp' ? 'mcp' : '') + '">' + esc(tr.method) + '</span> ' + esc(tr.path) + '</span>' +
+                  '<span style="color:var(--ink-3);">' + esc(tr.time) + '</span>' +
+                '</div>' +
+                '<div class="trace-steps">' +
+                  tr.steps.map(function (s) {
+                    return '<div class="t-step ' + s.cls + '"><div class="ts-k">' + esc(s.k) + '</div><div>' + esc(s.txt) + '</div></div>';
+                  }).join('') +
+                '</div>' +
+              '</div>'
+            );
+          }).join('') + '</div>';
+        } else if (state.wbTab === 'db') {
+          var tables = [
+            { k: 'raw_messages', n: state.messages.length, rows: state.messages.map(function (m) { return { seq: m.seq, role: m.role, text: (m.text || m.title || '').slice(0, 42) }; }) },
+            { k: 'episodes', n: state.episodes.length, rows: state.episodes },
+            { k: 'assets', n: state.assets.length, rows: state.assets.map(function (a) { return { id: a.id, tier: a.tier, ver: a.version, file: a.file, status: a.status, rejected: a.rejected }; }) },
+            { k: 'review_states', n: state.reviews.length, rows: state.reviews },
+            { k: 'sync_events', n: state.syncEvents.length, rows: state.syncEvents }
+          ];
+          var cur = tables.find(function (t) { return t.k === state.dbTable; }) || tables[2];
+          body.innerHTML =
+            '<div class="db-wrap">' +
+              '<div class="db-stats">' +
+                tables.map(function (t) {
+                  return '<button class="db-stat' + (t.k === cur.k ? ' active' : '') + '" type="button" data-dbtable="' + t.k + '"><div class="n">' + t.n + '</div><div class="t">' + t.k + '</div></button>';
+                }).join('') +
+              '</div>' +
+              '<pre class="dark-pre">' + esc('// SELECT * FROM ' + cur.k + ' ORDER BY ROWID DESC;\n\n' + JSON.stringify(cur.rows, null, 2)) + '</pre>' +
+            '</div>';
+        } else if (state.wbTab === 'fs') {
+          var curAsset = state.assets.find(function (a) { return a.file === state.selectedFile; }) || state.assets[0];
+          var md = curAsset
+            ? '---\nasset_id: "' + curAsset.id + '"\nversion: ' + curAsset.version + '\nvalue_tier: "' + curAsset.tier + '"\nproject: "' + curAsset.project + '"\nsources: [' + curAsset.sources.join(', ') + ']\nstatus: "' + curAsset.status + '"\n---\n\n' + curAsset.body
+            : '# 暂无同步文件';
+          body.innerHTML =
+            '<div class="fs-layout">' +
+              '<div class="fs-tree">' +
+                '<div class="fs-root">📁 e:/AI-Notes/zt/</div>' +
+                state.assets.map(function (a) {
+                  var b = a.badge ? '<span class="fs-badge' + (a.badge === 'UPD' ? ' upd' : '') + '">' + a.badge + '</span>' : '';
+                  return '<button class="fs-file' + (a.file === state.selectedFile ? ' active' : '') + '" type="button" data-fsfile="' + esc(a.file) + '"><span>📄 ' + esc(a.file) + '</span>' + b + '</button>';
+                }).join('') +
+                state.binaryAssets.map(function (f) {
+                  return '<div style="font-family:var(--font-mono);font-size:10.8px;color:var(--ink-3);padding:5px 8px;">🖼️ ' + esc(f) + '</div>';
+                }).join('') +
+                '<div style="margin-top:auto;padding:8px;border-radius:8px;background:var(--surface-soft);border:1px dashed var(--border-strong);font-size:10.6px;color:var(--ink-3);">' +
+                  '🛡 <strong>L0 噪音拦截：' + state.l0Blocked + ' 条</strong><br/>一次性查询不会出现在电脑目录。' +
+                '</div>' +
+              '</div>' +
+              '<div class="fs-preview">' +
+                '<div class="fs-path"><span>' + esc('e:/AI-Notes/zt/' + (curAsset ? curAsset.file : '')) + '</span><span>Value-Only Sync</span></div>' +
+                '<pre class="dark-pre" style="border-radius:0;">' + esc(md) + '</pre>' +
+              '</div>' +
+            '</div>';
+        } else {
+          var logText = '// Endpoint: POST https://zhitree.top/mcp (Streamable HTTP)\n\n' +
+            state.mcpLogs.map(function (l) {
+              return '[' + l.time + '] ' + l.tool + '\n  REQ → ' + l.req + '\n  RES ← ' + l.res;
+            }).join('\n\n');
+          body.innerHTML =
+            '<div class="mcp-wrap">' +
+              '<div class="mcp-actions">' +
+                '<button id="btn-sim-codex" class="btn btn-violet" type="button">🖥 模拟 Codex 读取 Handoff 并回流新分歧</button>' +
+                '<button id="btn-sim-search" class="btn" type="button">🔍 模拟 Codex 检索历史决策 (memory.search)</button>' +
+              '</div>' +
+              '<pre class="dark-pre">' + esc(logText) + '</pre>' +
+            '</div>';
+        }
+      }
+
+      function renderAll() {
+        document.getElementById('phone-clock').textContent = nowHM();
+        renderPhone();
+        renderWorkbench();
+      }
+
+      /* ---------------- Event Delegation ---------------- */
+      document.querySelectorAll('.ptab').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.phoneTab = b.getAttribute('data-ptab');
+          renderPhone();
+        });
+      });
+
+      document.getElementById('badge-review').addEventListener('click', function () {
+        state.phoneTab = 'review';
+        renderPhone();
+      });
+
+      document.getElementById('badge-decision').addEventListener('click', function () {
+        state.phoneTab = 'stream';
+        renderPhone();
+        var el = document.getElementById('phone-content');
+        el.scrollTop = el.scrollHeight;
+      });
+
+      document.querySelectorAll('[data-wbtab]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.wbTab = b.getAttribute('data-wbtab');
+          renderWorkbench();
+        });
+      });
+
+      document.querySelectorAll('[data-quick]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var key = b.getAttribute('data-quick');
+          var map = {
+            coffee: '拍了这个挂耳咖啡包装，定价 69元/10包，靠联名溢价能走通复购吗？',
+            english: '英语怎么说“这个事情我们先搁置，等数据出来再决定”？',
+            seo: '补充一下：SEO 工具站优先用纯静态 JSON 构建，不要先上数据库。',
+            noise: '今天天气怎么样？'
+          };
+          processMessage(map[key], key);
+        });
+      });
+
+      document.getElementById('phone-composer').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var inp = document.getElementById('phone-input');
+        var v = inp.value;
+        if (!v.trim()) return;
+        inp.value = '';
+        processMessage(v, '');
+      });
+
+      document.getElementById('phone-content').addEventListener('click', function (e) {
+        var decBtn = e.target.closest('[data-dec-id]');
+        if (decBtn) {
+          resolveDecision(decBtn.getAttribute('data-dec-id'), decBtn.getAttribute('data-dec-key'));
+          return;
+        }
+        var jump = e.target.closest('[data-jump-asset]');
+        if (jump) {
+          state.phoneTab = 'assets';
+          state.expandedAssetId = jump.getAttribute('data-jump-asset');
+          renderPhone();
+          return;
+        }
+        var af = e.target.closest('[data-afilter]');
+        if (af) {
+          state.assetFilter = af.getAttribute('data-afilter');
+          renderPhone();
+          return;
+        }
+        var tog = e.target.closest('[data-toggle-asset]');
+        if (tog) {
+          var id = tog.getAttribute('data-toggle-asset');
+          state.expandedAssetId = state.expandedAssetId === id ? '' : id;
+          renderPhone();
+          return;
+        }
+        if (e.target.closest('#btn-reveal-review')) {
+          state.reviewRevealed = true;
+          renderPhone();
+          return;
+        }
+        var rb = e.target.closest('[data-rate]');
+        if (rb) {
+          rateReview(rb.getAttribute('data-rate'), rb.getAttribute('data-g'), Number(rb.getAttribute('data-d')));
+          return;
+        }
+        var cb = e.target.closest('[data-todo]');
+        if (cb) {
+          var tid = cb.getAttribute('data-todo');
+          state.todos.forEach(function (t) { if (t.id === tid) t.done = cb.checked; });
+          renderPhone();
+        }
+      });
+
+      document.getElementById('wb-body').addEventListener('click', function (e) {
+        var dbt = e.target.closest('[data-dbtable]');
+        if (dbt) { state.dbTable = dbt.getAttribute('data-dbtable'); renderWorkbench(); return; }
+        var fsf = e.target.closest('[data-fsfile]');
+        if (fsf) { state.selectedFile = fsf.getAttribute('data-fsfile'); renderWorkbench(); return; }
+
+        if (e.target.closest('#btn-sim-codex')) {
+          var decId = 'dec_codex_' + (state.seq + 1);
+          pushDecisionCardToStream(
+            decId,
+            'doc_seo_tools',
+            'Codex 已完成长尾词生成器，请确认首页聚合粒度：',
+            [
+              { key: 'topic', label: 'A. 按主题聚合（利于内链权重）' },
+              { key: 'flat', label: 'B. 扁平单页列表（开发最快）' }
+            ]
+          );
+          state.mcpLogs.unshift({
+            time: nowISO(),
+            tool: 'progress.report',
+            req: '{ "project": "seo-tools", "needs_decision": ["topic","flat"] }',
+            res: '200 OK · 已推送新决策卡 ' + decId + ' 至左侧手机单流'
+          });
+          addTrace('POST', '/mcp (progress.report) → 200 OK', [
+            { k: '01 MCP CALL', txt: 'Codex 回写执行进展', cls: 'vio' },
+            { k: '02 SCHEDULER', txt: '生成待拍板卡片 ' + decId, cls: 'vio' },
+            { k: '03 SSE PUSH', txt: '注入左侧手机单流', cls: 'ok' },
+            { k: '04 STATUS', txt: '等待用户在手机点选', cls: 'l1' }
+          ], 'mcp');
+          state.phoneTab = 'stream';
+          renderAll();
+          var el = document.getElementById('phone-content');
+          el.scrollTop = el.scrollHeight;
+          return;
+        }
+
+        if (e.target.closest('#btn-sim-search')) {
+          var hits = state.assets.filter(function (a) { return a.tier === 'L2' || a.rejected.length > 0; });
+          state.mcpLogs.unshift({
+            time: nowISO(),
+            tool: 'memory.search',
+            req: '{ "query": "我否决过哪些方案", "tiers": ["L1","L2"] }',
+            res: '200 OK · 命中 ' + hits.length + ' 份活文档：' + hits.map(function (h) { return h.file + '(' + (h.rejected.join(';') || '无否决') + ')'; }).join(' | ')
+          });
+          renderWorkbench();
+        }
+      });
+
+      document.getElementById('demo-reset-all').addEventListener('click', function () {
+        state = createInitialState();
+        renderAll();
+      });
+
+      /* ---------------- Spec Tabs (Section 7) ---------------- */
+      var specViews = {
+        rest:
+          '<div class="tbl-wrap"><table class="spec">' +
+            '<thead><tr><th>方法</th><th>路径</th><th>调用方</th><th>说明与返回值</th></tr></thead><tbody>' +
+            '<tr><td><span class="http http-post">POST</span></td><td><code>/v1/stream/messages</code></td><td>手机 PWA / 快捷指令</td><td>提交文字/图片/链接（带 <code>client_id</code>）；流式返回 AI 回答并 <code>202</code> 投递蒸馏队列</td></tr>' +
+            '<tr><td><span class="http http-sse">SSE</span></td><td><code>/v1/stream/events</code></td><td>手机 PWA</td><td>长连接推送气泡胶囊回填（<code>pill.updated</code>）与电脑回流决策卡（<code>decision.pushed</code>）</td></tr>' +
+            '<tr><td><span class="http http-post">POST</span></td><td><code>/v1/assets/upload</code></td><td>手机 PWA / 快捷指令</td><td>上传压缩原图/音频至对象存储，按 sha256 去重返回 <code>asset_id</code></td></tr>' +
+            '<tr><td><span class="http http-get">GET</span></td><td><code>/v1/assets?tier=&amp;project=</code></td><td>手机 / 电脑</td><td>分页获取 L1/L2 活文档、英语卡、知识卡列表</td></tr>' +
+            '<tr><td><span class="http http-get">GET</span></td><td><code>/v1/assets/:id</code></td><td>手机 / 电脑</td><td>获取完整 Markdown、否决链与 <code>source_pointers</code> 溯源轮次</td></tr>' +
+            '<tr><td><span class="http http-post">POST</span></td><td><code>/v1/decisions/:id/resolve</code></td><td>手机 PWA</td><td>用户拍板 A/B 选项，触发活文档升版与 <code>decision.confirmed</code> 事件</td></tr>' +
+            '<tr><td><span class="http http-get">GET</span></td><td><code>/v1/review/next?limit=20</code></td><td>手机 PWA</td><td>获取今日到期 FSRS 英语复习卡队列</td></tr>' +
+            '<tr><td><span class="http http-post">POST</span></td><td><code>/v1/review/:id</code></td><td>手机 PWA</td><td>提交评分或口述回答，<code>ts-fsrs</code> 更新稳定性与下次到期日</td></tr>' +
+            '<tr><td><span class="http http-get">GET</span></td><td><code>/v1/search?q=&amp;tiers=</code></td><td>手机 / 电脑</td><td>FTS5 + 向量混合 RRF 检索，返回浓缩摘要与出处</td></tr>' +
+            '<tr><td><span class="http http-get">GET</span></td><td><code>/v1/changes?since=seq</code></td><td>电脑 Python Agent</td><td>按单调游标增量拉取纯净 L1/L2 变更，投影至本地 Markdown</td></tr>' +
+            '<tr><td><span class="http http-post">POST</span></td><td><code>/mcp</code></td><td>Codex / IDE</td><td>Streamable HTTP MCP 端点，暴露 4 个高内聚工具</td></tr>' +
+          '</tbody></table></div>',
+
+        ddl:
+          '<pre class="code-panel">' + esc(
+`-- 核心表结构（SQLite / Cloudflare D1 通用）
+
+CREATE TABLE raw_messages (
+  seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+  role         TEXT NOT NULL,              -- user | ai | pc_agent
+  content      TEXT NOT NULL,
+  modalities   TEXT NOT NULL DEFAULT '[]', -- ["text","image","voice"]
+  asset_ids    TEXT NOT NULL DEFAULT '[]', -- 对象存储附件引用
+  client_id    TEXT UNIQUE,                -- 离线重传幂等键
+  created_at   TEXT NOT NULL
+);
+
+CREATE TABLE episodes (
+  id             TEXT PRIMARY KEY,
+  msg_seqs       TEXT NOT NULL,            -- JSON 数组，支持不连续轮次
+  topic_summary  TEXT NOT NULL,
+  value_tier     TEXT NOT NULL,            -- L0 | L1 | L2
+  gate_reason    TEXT NOT NULL,
+  created_at     TEXT NOT NULL
+);
+
+CREATE TABLE assets (
+  id               TEXT PRIMARY KEY,
+  type             TEXT NOT NULL,          -- living_doc | english_card | knowledge_card | task
+  value_tier       TEXT NOT NULL,          -- L1 | L2 (L0 永不入此表)
+  project          TEXT,
+  title            TEXT NOT NULL,
+  body_md          TEXT NOT NULL,
+  rejected_options TEXT DEFAULT '[]',      -- 被否决方案及原因
+  status           TEXT DEFAULT 'active',  -- active | needs_decision | ready_for_codex | done
+  version          INTEGER NOT NULL DEFAULT 1,
+  sync_eligible    INTEGER NOT NULL DEFAULT 1,
+  updated_at       TEXT NOT NULL
+);
+
+CREATE TABLE asset_sources (
+  asset_id     TEXT NOT NULL,
+  msg_seq      INTEGER NOT NULL,
+  PRIMARY KEY (asset_id, msg_seq)
+);
+
+CREATE TABLE review_states (
+  asset_id     TEXT PRIMARY KEY,
+  stability    REAL NOT NULL,
+  difficulty   REAL NOT NULL,
+  due_at       TEXT NOT NULL,
+  lapses       INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE sync_events (
+  seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+  asset_id     TEXT NOT NULL,
+  op           TEXT NOT NULL,              -- created | merged | decision.confirmed
+  created_at   TEXT NOT NULL
+);
+
+CREATE VIRTUAL TABLE assets_fts USING fts5(title, body_md, project, content=assets);`) + '</pre>',
+
+        mcp:
+          '<pre class="code-panel">' + esc(
+`// Streamable HTTP MCP Server：仅暴露 4 个高内聚工具
+
+1. memory.search
+   Input : { query: string, tiers?: ("L1"|"L2")[], project?: string, limit?: number }
+   Output: { hits: [{ asset_id, title, summary, rejected_options, sources }] }
+   作用  : 让电脑端 Agent 优先复用已有认知与否决链，避免重复推理。
+
+2. asset.get
+   Input : { asset_id: string }
+   Output: { asset_id, version, file, body_md, rejected_options, source_pointers }
+   作用  : 读取单份 Living Doc / 卡片的完整结构与原图引用。
+
+3. handoff.get
+   Input : { project: string }
+   Output: { goal, confirmed_reqs, decisions, rejected_options, next_steps, guardrails }
+   作用  : Codex 接续手机白天的讨论时调用，零解释直接开写代码。
+
+4. progress.report
+   Input : { project: string, summary: string, needs_decision?: { title, options[] } }
+   Output: { event_seq, decision_id, injected_to_stream: true }
+   作用  : 回写进度并将待拍板分歧直接作为卡片注入手机单流。`) + '</pre>',
+
+        doc:
+          '<pre class="code-panel">' + esc(
+`---
+zt_schema: 1
+asset_id: "doc_seo_tools"
+type: living_doc
+project: "seo-tools"
+value_tier: "L2"
+version: 4
+status: "ready_for_codex"
+source_pointers:
+  - { seq: 1101, role: "user", note: "语音初始想法与否决重 SaaS" }
+  - { seq: 1204, role: "user", note: "手机单流拍板部署架构" }
+---
+
+## 核心结论
+以静态长尾词聚合页作为首个 MVP，跳过重账号与支付体系，优先验证前 500 个长尾词收录。
+
+## 用户决策（区别于 AI 建议）
+- 采用国内 VPS + Node + SQLite：保障国内 iPhone 直连低延迟。
+
+## 被否决方案及原因（防止未来重复踩坑）
+- 重 SaaS 架构：研发与冷启动周期过长。
+- Cloudflare Workers + D1：workers.dev 国内波动不稳定。
+
+## 认知演变日志
+- v1 → v2：从“通用工具箱”收敛为“垂直长尾词聚合”。
+- v3 → v4：完成部署拍板，解除 Codex 执行阻塞。
+
+## 下一步（供 Codex 执行）
+1. 生成 Docker Compose + Hono + SQLite 部署脚本
+2. 接入前 500 个长尾词 JSON 静态生成器`) + '</pre>'
+      };
+
+      var specContainer = document.getElementById('spec-content');
+      var specBtns = document.querySelectorAll('[data-spectab]');
+      function renderSpec(key) { specContainer.innerHTML = specViews[key]; }
+      specBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          specBtns.forEach(function (x) { x.classList.remove('active'); });
+          b.classList.add('active');
+          renderSpec(b.getAttribute('data-spectab'));
+        });
+      });
+
+      /* Initial Render */
+      renderAll();
+      renderSpec('rest');
+    })();
+  </script>
+</body>
+</html>

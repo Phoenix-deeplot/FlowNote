@@ -1,0 +1,400 @@
+import { useEffect, useState } from 'react';
+import { saveSettings, setAuthToken, testSettings } from '../api';
+import type { ProviderPreset, PublicSettings, VoiceLang, VoiceMode } from '../types';
+
+export function BackendConfigForm({
+  settings,
+  presets,
+  onSaved,
+  onToast,
+}: {
+  settings: PublicSettings;
+  presets: ProviderPreset[];
+  onSaved: (next: PublicSettings) => void;
+  onToast: (msg: string) => void;
+}) {
+  const [chatBaseUrl, setChatBaseUrl] = useState('');
+  const [chatApiKey, setChatApiKey] = useState('');
+  const [chatModel, setChatModel] = useState('');
+  const [visionBaseUrl, setVisionBaseUrl] = useState('');
+  const [visionApiKey, setVisionApiKey] = useState('');
+  const [visionModel, setVisionModel] = useState('');
+  const [distillModel, setDistillModel] = useState('');
+  const [summaryBaseUrl, setSummaryBaseUrl] = useState('');
+  const [summaryApiKey, setSummaryApiKey] = useState('');
+  const [summaryModel, setSummaryModel] = useState('');
+  const [imageBaseUrl, setImageBaseUrl] = useState('');
+  const [imageApiKey, setImageApiKey] = useState('');
+  const [imageModel, setImageModel] = useState('');
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>('auto');
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>('auto');
+  const [localAsrUrl, setLocalAsrUrl] = useState('');
+  const [asrBaseUrl, setAsrBaseUrl] = useState('');
+  const [asrApiKey, setAsrApiKey] = useState('');
+  const [asrModel, setAsrModel] = useState('');
+  const [localAuth, setLocalAuth] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    setChatBaseUrl(settings.chatBaseUrl);
+    setChatApiKey('');
+    setChatModel(settings.chatModel);
+    setVisionBaseUrl(settings.visionBaseUrl || '');
+    setVisionApiKey('');
+    setVisionModel(settings.visionModel || '');
+    setDistillModel(settings.distillModel || '');
+    setSummaryBaseUrl(settings.summaryBaseUrl || '');
+    setSummaryApiKey('');
+    setSummaryModel(settings.summaryModel || '');
+    setImageBaseUrl(settings.imageBaseUrl || '');
+    setImageApiKey('');
+    setImageModel(settings.imageModel || '');
+    setVoiceMode(settings.voiceMode);
+    setVoiceLang(settings.voiceLang || 'auto');
+    setLocalAsrUrl(settings.localAsrUrl || '');
+    setAsrBaseUrl(settings.asrBaseUrl || '');
+    setAsrApiKey('');
+    setAsrModel(settings.asrModel || '');
+  }, [settings]);
+
+  const applyPreset = (p: ProviderPreset) => {
+    setChatBaseUrl(p.chatBaseUrl);
+    setChatModel(p.chatModel);
+    setDistillModel(p.distillModel);
+    if (p.visionBaseUrl !== undefined) setVisionBaseUrl(p.visionBaseUrl);
+    if (p.visionModel) setVisionModel(p.visionModel);
+    if (p.summaryBaseUrl !== undefined) setSummaryBaseUrl(p.summaryBaseUrl);
+    if (p.summaryModel !== undefined) setSummaryModel(p.summaryModel);
+    if (p.imageBaseUrl !== undefined) setImageBaseUrl(p.imageBaseUrl);
+    if (p.imageModel !== undefined) setImageModel(p.imageModel);
+    if (p.asrBaseUrl) setAsrBaseUrl(p.asrBaseUrl);
+    if (p.asrModel) setAsrModel(p.asrModel);
+    onToast(`已填入 ${p.name} 预设，粘贴 API Key 保存即可`);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const res = await saveSettings({
+        chatBaseUrl,
+        chatApiKey: chatApiKey.trim() || undefined,
+        chatModel,
+        visionBaseUrl,
+        visionApiKey: visionApiKey.trim() || undefined,
+        visionModel,
+        distillModel,
+        summaryBaseUrl,
+        summaryApiKey: summaryApiKey.trim() || undefined,
+        summaryModel,
+        imageBaseUrl,
+        imageApiKey: imageApiKey.trim() || undefined,
+        imageModel,
+        voiceMode,
+        voiceLang,
+        localAsrUrl,
+        asrBaseUrl,
+        asrApiKey: asrApiKey.trim() || undefined,
+        asrModel,
+      });
+      if (localAuth.trim()) setAuthToken(localAuth.trim());
+      onSaved(res.settings);
+      setChatApiKey('');
+      setVisionApiKey('');
+      setSummaryApiKey('');
+      setImageApiKey('');
+      setAsrApiKey('');
+      onToast('✓ 后端模型与密钥配置已保存');
+    } catch (err) {
+      onToast(`保存失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleTest = async () => {
+    if (chatApiKey.trim()) await handleSave();
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const res = await testSettings();
+      setTestResult({ ok: res.ok, message: res.message });
+    } catch (err) {
+      setTestResult({ ok: false, message: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const handleClearKey = async (which: 'chat' | 'vision' | 'summary' | 'image' | 'asr') => {
+    const res = await saveSettings(
+      which === 'chat'
+        ? { clearChatApiKey: true }
+        : which === 'vision'
+          ? { clearVisionApiKey: true }
+          : which === 'summary'
+            ? { clearSummaryApiKey: true }
+            : which === 'image'
+              ? { clearImageApiKey: true }
+              : { clearAsrApiKey: true }
+    );
+    onSaved(res.settings);
+    onToast('已清除 API Key');
+  };
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:3080';
+
+  return (
+    <div className="backend-cfg-form">
+      <div className="voice-explain">
+        所有密钥仅保存在服务端数据库（脱敏展示）或项目根目录 <code>.env</code> 文件中，<strong>手机前端无需重复配置</strong>。
+      </div>
+
+      <div className="preset-grid">
+        {presets.map((p) => (
+          <button key={p.id} type="button" className="preset-btn" onClick={() => applyPreset(p)}>
+            <strong>{p.name}</strong>
+            <span>{p.note}</span>
+          </button>
+        ))}
+      </div>
+
+      <label className="field">
+        <span>主对话 Base URL</span>
+        <input value={chatBaseUrl} onChange={(e) => setChatBaseUrl(e.target.value)} placeholder="https://api.deepseek.com/v1" />
+      </label>
+
+      <div className="field-row">
+        <label className="field">
+          <span>
+            主对话 API Key{' '}
+            {settings.hasChatApiKey ? <em className="saved-tag">{settings.chatApiKeyMasked}</em> : <em className="empty-tag">未设置</em>}
+          </span>
+          <div className="field-inline">
+            <input
+              type="password"
+              value={chatApiKey}
+              onChange={(e) => setChatApiKey(e.target.value)}
+              placeholder={settings.hasChatApiKey ? '留空保留原 Key' : 'sk-...'}
+            />
+            {settings.hasChatApiKey && (
+              <button type="button" className="btn-ghost" onClick={() => void handleClearKey('chat')}>清除</button>
+            )}
+          </div>
+        </label>
+        <label className="field">
+          <span>主对话模型名</span>
+          <input value={chatModel} onChange={(e) => setChatModel(e.target.value)} placeholder="deepseek-chat" />
+        </label>
+      </div>
+
+      {/* Independent Vision Model */}
+      <div className="settings-sub-card vision-card">
+        <div className="settings-sub-title">📸 独立视觉识图模型（DeepSeek 纯文本必配）</div>
+        <div className="quick-fill-row">
+          <button
+            type="button"
+            className="quick-fill-btn"
+            onClick={() => {
+              setVisionBaseUrl('https://open.bigmodel.cn/api/paas/v4');
+              setVisionModel('glm-4v-flash');
+              onToast('已填入智谱免费 glm-4v-flash，粘贴 Key 保存即可');
+            }}
+          >
+            智谱免费 glm-4v-flash
+          </button>
+          <button
+            type="button"
+            className="quick-fill-btn"
+            onClick={() => {
+              setVisionBaseUrl('https://api.siliconflow.cn/v1');
+              setVisionModel('Qwen/Qwen2.5-VL-7B-Instruct');
+              onToast('已填入硅基流动 Qwen2.5-VL-7B-Instruct');
+            }}
+          >
+            硅基流动 Qwen2.5-VL-7B
+          </button>
+        </div>
+        <div className="field-row">
+          <label className="field">
+            <span>识图模型名</span>
+            <input value={visionModel} onChange={(e) => setVisionModel(e.target.value)} placeholder="glm-4v-flash" />
+          </label>
+          <label className="field">
+            <span>识图 Base URL（可选）</span>
+            <input value={visionBaseUrl} onChange={(e) => setVisionBaseUrl(e.target.value)} placeholder="留空复用主端点" />
+          </label>
+        </div>
+        <label className="field">
+          <span>
+            识图 API Key（留空复用主 Key）
+            {settings.hasVisionApiKey && <em className="saved-tag">{settings.visionApiKeyMasked}</em>}
+          </span>
+          <div className="field-inline">
+            <input
+              type="password"
+              value={visionApiKey}
+              onChange={(e) => setVisionApiKey(e.target.value)}
+              placeholder={settings.hasVisionApiKey ? '留空保留原 Key' : '留空复用主 API Key'}
+            />
+            {settings.hasVisionApiKey && (
+              <button type="button" className="btn-ghost" onClick={() => void handleClearKey('vision')}>清除</button>
+            )}
+          </div>
+        </label>
+      </div>
+
+      {/* Free Outline Summarizer */}
+      <div className="settings-sub-card summary-card">
+        <div className="settings-sub-title">🆓 免费精炼 / 导图与流程图总结模型（可选）</div>
+        <div className="quick-fill-row">
+          <button
+            type="button"
+            className="quick-fill-btn"
+            onClick={() => {
+              setSummaryBaseUrl('https://api.siliconflow.cn/v1');
+              setSummaryModel('Qwen/Qwen2.5-7B-Instruct');
+              onToast('已填入硅基流动免费千问 Qwen2.5-7B');
+            }}
+          >
+            硅基流动 千问 7B（免费）
+          </button>
+          <button
+            type="button"
+            className="quick-fill-btn"
+            onClick={() => {
+              setSummaryBaseUrl('https://open.bigmodel.cn/api/paas/v4');
+              setSummaryModel('glm-4-flash');
+              onToast('已填入智谱免费 glm-4-flash');
+            }}
+          >
+            智谱 glm-4-flash（免费）
+          </button>
+        </div>
+        <div className="field-row">
+          <label className="field">
+            <span>总结模型名</span>
+            <input value={summaryModel} onChange={(e) => setSummaryModel(e.target.value)} placeholder="Qwen/Qwen2.5-7B-Instruct" />
+          </label>
+          <label className="field">
+            <span>总结 Base URL（可选）</span>
+            <input value={summaryBaseUrl} onChange={(e) => setSummaryBaseUrl(e.target.value)} placeholder="留空复用主端点" />
+          </label>
+        </div>
+        <label className="field">
+          <span>
+            总结 API Key（留空复用主 Key）
+            {settings.hasSummaryApiKey && <em className="saved-tag">{settings.summaryApiKeyMasked}</em>}
+          </span>
+          <div className="field-inline">
+            <input
+              type="password"
+              value={summaryApiKey}
+              onChange={(e) => setSummaryApiKey(e.target.value)}
+              placeholder={settings.hasSummaryApiKey ? '留空保留原 Key' : '留空复用主 API Key'}
+            />
+            {settings.hasSummaryApiKey && (
+              <button type="button" className="btn-ghost" onClick={() => void handleClearKey('summary')}>清除</button>
+            )}
+          </div>
+        </label>
+      </div>
+
+      {/* Image Generation */}
+      <div className="settings-sub-card">
+        <div className="settings-sub-title">🎨 AI 生图模型（可选，对话说「画一张…」）</div>
+        <div className="field-row">
+          <label className="field">
+            <span>生图模型名</span>
+            <input value={imageModel} onChange={(e) => setImageModel(e.target.value)} placeholder="Kwai-Kolors/Kolors" />
+          </label>
+          <label className="field">
+            <span>生图 Base URL（可选）</span>
+            <input value={imageBaseUrl} onChange={(e) => setImageBaseUrl(e.target.value)} placeholder="留空复用主端点" />
+          </label>
+        </div>
+        <label className="field">
+          <span>
+            生图 API Key（留空复用主 Key）
+            {settings.hasImageApiKey && <em className="saved-tag">{settings.imageApiKeyMasked}</em>}
+          </span>
+          <div className="field-inline">
+            <input
+              type="password"
+              value={imageApiKey}
+              onChange={(e) => setImageApiKey(e.target.value)}
+              placeholder={settings.hasImageApiKey ? '留空保留原 Key' : '留空复用主 API Key'}
+            />
+            {settings.hasImageApiKey && (
+              <button type="button" className="btn-ghost" onClick={() => void handleClearKey('image')}>清除</button>
+            )}
+          </div>
+        </label>
+      </div>
+
+      {/* ASR Voice */}
+      <div className="field-row">
+        <label className="field">
+          <span>云端 ASR 模型名</span>
+          <input value={asrModel} onChange={(e) => setAsrModel(e.target.value)} placeholder="FunAudioLLM/SenseVoiceSmall" />
+        </label>
+        <label className="field">
+          <span>云端 ASR Base URL</span>
+          <input value={asrBaseUrl} onChange={(e) => setAsrBaseUrl(e.target.value)} placeholder="https://api.siliconflow.cn/v1" />
+        </label>
+      </div>
+      <div className="field-row">
+        <label className="field">
+          <span>
+            云端 ASR API Key
+            {settings.hasAsrApiKey && <em className="saved-tag">{settings.asrApiKeyMasked}</em>}
+          </span>
+          <div className="field-inline">
+            <input
+              type="password"
+              value={asrApiKey}
+              onChange={(e) => setAsrApiKey(e.target.value)}
+              placeholder={settings.hasAsrApiKey ? '留空保留' : '留空复用主 Key'}
+            />
+            {settings.hasAsrApiKey && (
+              <button type="button" className="btn-ghost" onClick={() => void handleClearKey('asr')}>清除</button>
+            )}
+          </div>
+        </label>
+        <label className="field">
+          <span>本地离线 ASR 地址（可选）</span>
+          <input value={localAsrUrl} onChange={(e) => setLocalAsrUrl(e.target.value)} placeholder="http://127.0.0.1:8090/v1" />
+        </label>
+      </div>
+
+      {settings.authTokenEnabled && (
+        <label className="field">
+          <span>前端访问 Token</span>
+          <input type="password" value={localAuth} onChange={(e) => setLocalAuth(e.target.value)} placeholder="Bearer Token" />
+        </label>
+      )}
+
+      {testResult && (
+        <div className={`test-result ${testResult.ok ? 'ok' : 'err'}`}>
+          {testResult.ok ? '✓ ' : '✕ '}
+          {testResult.message}
+        </div>
+      )}
+
+      <div className="modal-actions">
+        <button type="button" className="secondary-btn" disabled={testing} onClick={() => void handleTest()}>
+          {testing ? '测试中…' : '测试主连接'}
+        </button>
+        <button type="button" className="primary-btn" disabled={saving} onClick={() => void handleSave()}>
+          {saving ? '保存中…' : '💾 保存后端配置'}
+        </button>
+      </div>
+
+      <div className="snippet-box">
+        <div className="snippet-title">MCP 与本地 Markdown 同步命令</div>
+        <pre>{`[mcp_servers.flownote]\nurl = "${origin}/mcp"\n\npython agent/sync.py --server ${origin} --out e:/AI-Notes/zt --watch`}</pre>
+      </div>
+    </div>
+  );
+}

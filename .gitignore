@@ -1,0 +1,43 @@
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Local SQLite database & user uploads
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+
+# Node dependencies & build artifacts
+node_modules/
+apps/*/node_modules/
+apps/web/dist/
+.vercel/
+.wrangler/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Native Android / iOS generated & signing files
+apps/web/android/local.properties
+apps/web/android/.gradle/
+apps/web/android/build/
+apps/web/android/app/build/
+apps/web/android/.idea/
+apps/web/ios/App/Pods/
+apps/web/ios/App/build/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+# Prebuilt release APKs (published via GitHub Releases, not tracked in Git)
+releases/*.apk
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+*.log
