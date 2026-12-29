@@ -92,16 +92,17 @@ jobs:
           cp apps/web/android/app/build/outputs/apk/debug/app-debug.apk "release-out/FlowNote-${TAG}.apk"
           (cd release-out && sha256sum "FlowNote-${TAG}.apk" > SHA256SUMS.txt)
 
-      - name: Commit synced docs back to main
+      - name: Commit synced docs back to default branch
         continue-on-error: true
         run: |
+          DEF_BRANCH="${{ github.event.repository.default_branch }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json apps/web/android/app/build.gradle README.md README_EN.md CHANGELOG.md docs/
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): sync docs for ${{ steps.ver.outputs.tag }} [skip ci]"
-            git fetch origin main || true
-            git push origin HEAD:main || true
+            git fetch origin "$DEF_BRANCH" || true
+            git push origin "HEAD:$DEF_BRANCH" || true
           fi
 
       - name: Publish GitHub Release
