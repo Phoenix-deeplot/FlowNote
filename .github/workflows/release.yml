@@ -57,7 +57,7 @@ jobs:
           fi
           echo "Using sdkmanager: $SDKMGR"
           yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
-          "$SDKMGR" --install "platforms;android-37" "build-tools;36.0.0"
+          # Gradle AGP 9.4.1 auto-downloads the exact platform (e.g. android-37.0) and build-tools.
 
       - name: Auto-update README, CHANGELOG & architecture docs
         env:
