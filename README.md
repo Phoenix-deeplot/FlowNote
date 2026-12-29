@@ -7,13 +7,13 @@
 
 **简体中文** | [English](./README_EN.md)
 
-[![Version](https://img.shields.io/badge/release-<!-- FLOWNOTE_VERSION -->v2.9.1<!-- /FLOWNOTE_VERSION -->-0f766e?style=flat-square)](<!-- FLOWNOTE_REPO_URL -->https://github.com/yizongyiheng/flownote<!-- /FLOWNOTE_REPO_URL -->/releases/latest)
+[![Version](https://img.shields.io/badge/release-<!-- FLOWNOTE_VERSION -->v2.9.1<!-- /FLOWNOTE_VERSION -->-0f766e?style=flat-square)](<!-- FLOWNOTE_REPO_URL -->https://github.com/Phoenix-deeplot/FlowNote<!-- /FLOWNOTE_REPO_URL -->/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-18181b?style=flat-square)](./LICENSE)
 [![Cloud](https://img.shields.io/badge/Cloud-zhitree.top-0284c7?style=flat-square)](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-6d28d9?style=flat-square)](#四电脑端同步与本地-deepseek--ai-agent-接入双向闭环)
 
 **[☁️ 立即体验官方云端版（免部署）](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** ·
-**[📥 下载 Android APK](<!-- FLOWNOTE_APK_URL -->https://github.com/yizongyiheng/flownote/releases/latest<!-- /FLOWNOTE_APK_URL -->)** ·
+**[📥 下载 Android APK](<!-- FLOWNOTE_APK_URL -->https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk<!-- /FLOWNOTE_APK_URL -->)** ·
 **[🌐 官网下载页](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->/download)** ·
 **[📊 互动架构 Demo](./docs/architecture.html)**
 

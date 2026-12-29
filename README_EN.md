@@ -7,13 +7,13 @@ Open-source personal AI knowledge flow · PDF/DOCX/XLSX parsing · 0-Token local
 
 [简体中文](./README.md) | **English**
 
-[![Release](https://img.shields.io/badge/release-<!-- FLOWNOTE_VERSION -->v2.9.1<!-- /FLOWNOTE_VERSION -->-0f766e?style=flat-square)](<!-- FLOWNOTE_REPO_URL -->https://github.com/yizongyiheng/flownote<!-- /FLOWNOTE_REPO_URL -->/releases/latest)
+[![Release](https://img.shields.io/badge/release-<!-- FLOWNOTE_VERSION -->v2.9.1<!-- /FLOWNOTE_VERSION -->-0f766e?style=flat-square)](<!-- FLOWNOTE_REPO_URL -->https://github.com/Phoenix-deeplot/FlowNote<!-- /FLOWNOTE_REPO_URL -->/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-18181b?style=flat-square)](./LICENSE)
 [![Cloud](https://img.shields.io/badge/Official%20Cloud-zhitree.top-0284c7?style=flat-square)](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-6d28d9?style=flat-square)](#connect-local-ai-agents-mcp--sync)
 
 **[☁️ Try Official Cloud (No Setup)](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** ·
-**[📥 Download Android APK](<!-- FLOWNOTE_APK_URL -->https://github.com/yizongyiheng/flownote/releases/latest<!-- /FLOWNOTE_APK_URL -->)** ·
+**[📥 Download Android APK](<!-- FLOWNOTE_APK_URL -->https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk<!-- /FLOWNOTE_APK_URL -->)** ·
 **[🌐 Official Download Site](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->/download)** ·
 **[📊 Interactive Architecture](./docs/architecture.html)**
 

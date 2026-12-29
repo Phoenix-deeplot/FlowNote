@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Enforce zero node: imports in Worker-shared server modules
+      - name: "Enforce zero node builtin imports in Worker-shared modules"
         run: |
           if grep -En "from ['\"]node:|import\(['\"]node:" \
             apps/server/src/db.ts \
