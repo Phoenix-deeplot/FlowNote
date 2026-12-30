@@ -33,10 +33,12 @@ call npx wrangler deploy || goto :err
 echo.
 echo 部署完成！
 echo   - 默认模式 WEB_UI_MODE=api-only：仅暴露 App API（/v1/*）、/mcp、/share/*、/health，
-echo     浏览器直接访问 / 会 302 跳转至 https://zhitree.top（避免公开匿名 Web 聊天入口）。
+echo     浏览器直接访问 / 会 302 跳转至 https://flownote.zhitree.top（避免公开匿名 Web 聊天入口）。
+echo   - 站长私有运营后台（可选）：设置 ADMIN_HOST=flownote-admin.zhitree.top 与 ADMIN_EMAILS=你的邮箱，
+echo     并在 Cloudflare Zero Trust Access 中保护 flownote-admin.zhitree.top，开放注册时设 LOCK_MODEL_SETTINGS=true。
 echo   - 公网部署建议务必设置访问令牌：npx wrangler secret put AUTH_TOKEN
 echo   - 若自建用户需要开启私有 iPhone PWA，请将 wrangler.jsonc 中 WEB_UI_MODE 改为 "public" 并配置 AUTH_TOKEN。
-echo   - 把输出的 *.workers.dev（或绑定的 api.zhitree.top）填入 App「偏好 → 云端服务器连接」即可使用。
+echo   - 把输出的 *.workers.dev（或绑定的 flownote-api.zhitree.top）填入 App「偏好 → 云端服务器连接」即可使用。
 pause
 goto :eof
 

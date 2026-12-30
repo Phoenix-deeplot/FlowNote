@@ -10,6 +10,9 @@ export type WorkerEnv = {
   ASSETS?: { fetch(request: Request): Promise<Response> };
   WEB_UI_MODE?: string;
   SITE_URL?: string;
+  ADMIN_HOST?: string;
+  ADMIN_EMAILS?: string;
+  LOCK_MODEL_SETTINGS?: string;
   OPENAI_BASE_URL?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
@@ -40,6 +43,26 @@ async function ensureDriver(env: WorkerEnv): Promise<SqlDriver> {
   return driver;
 }
 
+function getReqHost(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function isAdminEmailAllowed(env: WorkerEnv, headerEmail: string | undefined): boolean {
+  const allowRaw = (env.ADMIN_EMAILS || '').trim();
+  if (!allowRaw) return true;
+  const email = (headerEmail || '').trim().toLowerCase();
+  if (!email) return false;
+  const allowList = allowRaw
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+  return allowList.includes(email);
+}
+
 const app = new Hono<{ Bindings: WorkerEnv }>();
 app.use(
   '*',
@@ -49,6 +72,28 @@ app.use(
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   })
 );
+
+app.use('/admin', async (c, next) => {
+  const adminHost = (c.env.ADMIN_HOST || '').trim().toLowerCase();
+  if (!adminHost || getReqHost(c.req.url) !== adminHost) {
+    return c.json({ error: 'Not Found' }, 404);
+  }
+  if (!isAdminEmailAllowed(c.env, c.req.header('cf-access-authenticated-user-email'))) {
+    return c.json({ error: 'Forbidden: Cloudflare Access email not authorized' }, 403);
+  }
+  await next();
+});
+
+app.use('/admin/*', async (c, next) => {
+  const adminHost = (c.env.ADMIN_HOST || '').trim().toLowerCase();
+  if (!adminHost || getReqHost(c.req.url) !== adminHost) {
+    return c.json({ error: 'Not Found' }, 404);
+  }
+  if (!isAdminEmailAllowed(c.env, c.req.header('cf-access-authenticated-user-email'))) {
+    return c.json({ error: 'Forbidden: Cloudflare Access email not authorized' }, 403);
+  }
+  await next();
+});
 
 const api = createApiApp(
   (c) => ensureDriver(c.env as WorkerEnv),
@@ -72,6 +117,7 @@ const api = createApiApp(
       ASR_MODEL: env.ASR_MODEL,
       LOCAL_ASR_URL: env.LOCAL_ASR_URL,
       AUTH_TOKEN: env.AUTH_TOKEN,
+      LOCK_MODEL_SETTINGS: env.LOCK_MODEL_SETTINGS,
     };
   }
 );
@@ -79,8 +125,20 @@ const api = createApiApp(
 app.route('/', api);
 
 app.all('*', (c) => {
+  const siteUrl = (c.env.SITE_URL || 'https://flownote.zhitree.top').trim();
+  const adminHost = (c.env.ADMIN_HOST || '').trim().toLowerCase();
+  const isAdminHost = Boolean(adminHost) && getReqHost(c.req.url) === adminHost;
+  if (isAdminHost) {
+    if (!isAdminEmailAllowed(c.env, c.req.header('cf-access-authenticated-user-email'))) {
+      return c.json({ error: 'Forbidden: Cloudflare Access email not authorized' }, 403);
+    }
+    if (c.env.ASSETS) {
+      return c.env.ASSETS.fetch(c.req.raw);
+    }
+    return c.redirect('/admin', 302);
+  }
+
   const mode = (c.env.WEB_UI_MODE || 'api-only').trim().toLowerCase();
-  const siteUrl = (c.env.SITE_URL || 'https://zhitree.top').trim();
   if (mode !== 'public' || !c.env.ASSETS) {
     if (c.req.path === '/' || c.req.path === '/index.html') {
       if ((c.req.header('accept') || '').includes('text/html')) {

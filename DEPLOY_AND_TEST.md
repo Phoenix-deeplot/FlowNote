@@ -8,7 +8,11 @@
 
 ### 方案 A（推荐）：Cloudflare Workers + D1（纯 API 后端，免费、持久化、自带 HTTPS）
 
-推荐与 **Vercel 静态官网（`zhitree.top`）** 分工部署：**官网只负责展示、下载与 SEO**，**Cloudflare Workers + D1 负责 App 后端 API（`api.zhitree.top`）**，避免公开匿名 Web 聊天入口与密钥泄露风险。
+推荐采用 **三域隔离架构**（全部使用 `*.zhitree.top` 一级子域，避开 Cloudflare 免费版 Universal SSL 不覆盖二级子域的限制）：
+
+- **公开官网 & 下载页（Vercel）**：`https://flownote.zhitree.top`（产品详情、APK 下载、SEO）
+- **App & MCP 专用纯 API（Cloudflare Workers）**：`https://flownote-api.zhitree.top`（不挂 Access，靠 `AUTH_TOKEN` 鉴权，`/admin/*` 返回 `404`）
+- **站长私有运营后台（同一个 Worker）**：`https://flownote-admin.zhitree.top`（挂 **Cloudflare Zero Trust Access 邮箱白名单** + `ADMIN_EMAILS` 二次校验，访问 `/admin` 与 `/admin/v1/*`）
 
 #### 方式 A1（推荐，免本机 CLI）：在私有部署仓库通过 GitHub Actions 一键部署
 
@@ -21,12 +25,14 @@
    - `CLOUDFLARE_API_TOKEN`
    - `CLOUDFLARE_ACCOUNT_ID`
    - `CF_D1_DATABASE_ID`
-   - *(可选 Repository Variables：`CF_WORKER_NAME`、`CF_D1_DATABASE_NAME`、`CF_SITE_URL`)*
+   - *(可选 Repository Variables：`CF_WORKER_NAME`、`CF_D1_DATABASE_NAME`、`CF_SITE_URL`、`CF_ADMIN_HOST`、`CF_LOCK_MODEL_SETTINGS`)*
 3. **一键触发部署**：打开私有仓库 `Actions → Run workflow`（默认 `web_ui_mode = api-only`、`run_migration = true`）。
-4. **首次部署后配置门禁与模型**（后续重跑 workflow 会自动保留）：
-   - 建议在 Cloudflare Worker 后台 `Settings → Variables and Secrets` 必配 `AUTH_TOKEN`（公网接口门禁密码，防止 `/v1/*` 与 `/mcp` 被陌生人调用）；
-   - `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL`（及可选 `VISION_*`）既可以在 Secrets 设默认值，也可以直接在 App/管理后台设置页填写（存入 D1 的配置优先级高于环境变量默认值）；
-   - `Settings → Domains & Routes` 绑定自定义域名 `api.zhitree.top`，访问 `https://api.zhitree.top/health` 验证返回 `ok: true`。
+4. **首次部署后配置门禁、域名与 Zero Trust Access**（后续重跑 workflow 会自动保留）：
+   - 在 Cloudflare Worker 后台 `Settings → Variables and Secrets` 必配 `AUTH_TOKEN`（公网接口门禁密码），建议同时配 `ADMIN_EMAILS`（允许访问站长后台的邮箱，多个用逗号分隔）；
+   - `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL`（及可选 `VISION_*`）既可在 Secrets 设默认值，也可直接在后台设置页填写（D1 持久化配置优先级高于环境变量默认值）；
+   - `Settings → Domains & Routes` 同时绑定两个自定义域：`flownote-api.zhitree.top` 与 `flownote-admin.zhitree.top`；
+   - 在 Cloudflare **Zero Trust → Access → Applications** 新建应用保护 `flownote-admin.zhitree.top`，策略设为仅允许你的邮箱通过一次性验证码或 GitHub 登录（**不要**给 `flownote-api.zhitree.top` 加 Access）；
+   - 访问 `https://flownote-api.zhitree.top/health` 验证返回 `ok: true`，访问 `https://flownote-admin.zhitree.top/admin` 验证邮箱门禁生效。
 
 #### 方式 A2（本机 CLI 部署）
 
@@ -45,15 +51,18 @@
    npx wrangler secret put VISION_BASE_URL
    npx wrangler secret put VISION_API_KEY
    npx wrangler secret put VISION_MODEL
-   # 强烈建议：公网部署配置访问令牌
+   # 强烈建议：公网部署配置访问令牌 & 站长邮箱白名单
    npx wrangler secret put AUTH_TOKEN
+   npx wrangler secret put ADMIN_EMAILS      # 你的邮箱，配合 ADMIN_HOST 与 Zero Trust Access
    ```
-4. 默认运行模式（可在 `wrangler.jsonc` 的 `vars` 中调整）：
-   - `WEB_UI_MODE = "api-only"`（**默认**）：仅暴露 App API（`/v1/*`）、`/mcp`、`/share/*`、`/health`；浏览器访问根路径 `/` 会 `302` 跳转到 `SITE_URL`（默认 `https://zhitree.top`），避免公开匿名网页入口。
+4. 默认运行模式与双面隔离变量（可在 `wrangler.jsonc` 的 `vars` 中调整）：
+   - `WEB_UI_MODE = "api-only"`（**默认**）：仅暴露 App API（`/v1/*`）、`/mcp`、`/share/*`、`/health`；浏览器访问根路径 `/` 会 `302` 跳转到 `SITE_URL`（默认 `https://flownote.zhitree.top`）。
    - `WEB_UI_MODE = "public"`（可选，仅供极客自建私有 iPhone PWA）：配合 `AUTH_TOKEN` 一起开启，Safari「添加到主屏幕」即可全屏使用。
-   - `SITE_URL = "https://zhitree.top"`：官网展示页地址。
+   - `SITE_URL = "https://flownote.zhitree.top"`：官网展示页地址。
+   - `ADMIN_HOST = ""`（单人默认留空隐藏；站长部署填入如 `"flownote-admin.zhitree.top"` 后，`/admin` 与 `/admin/v1/*` 仅在该域名下响应）。
+   - `LOCK_MODEL_SETTINGS = "false"`（单人默认 `false`；开放多用户注册时改为 `"true"`，防止普通用户通过 `PUT /v1/settings` 修改平台全局模型 Key，仅保留个人复习/同步偏好；Phase 2 可叠加用户自带 Token / BYOK 与按量计费）。
 5. 双击运行 [deploy-cloudflare.bat](./deploy-cloudflare.bat)，完成前端构建、D1 表迁移（含 `upload_texts`）和 Workers 发布。
-6. 部署后将获得的 `https://zhitree.<你的子域>.workers.dev`（或绑定的自定义域名 `https://api.zhitree.top`）填入 App「偏好 → 云端服务器连接」。
+6. 部署后将获得的 `https://zhitree.<你的子域>.workers.dev`（或绑定的自定义域名 `https://flownote-api.zhitree.top`）填入 App「偏好 → 云端服务器连接」。
 
 ### 方案 B：自有 VPS / 服务器 Docker 一键部署（适合 `zhitree.top`）
 

@@ -5,7 +5,9 @@
   "compatibility_date": "2026-12-28",
   "vars": {
     "WEB_UI_MODE": "api-only",
-    "SITE_URL": "https://zhitree.top"
+    "SITE_URL": "https://flownote.zhitree.top",
+    "ADMIN_HOST": "",
+    "LOCK_MODEL_SETTINGS": "false"
   },
   "assets": {
     "directory": "./apps/web/dist",

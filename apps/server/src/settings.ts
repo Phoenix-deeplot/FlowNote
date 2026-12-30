@@ -92,7 +92,25 @@ export type EnvSeed = {
   ASR_MODEL?: string;
   LOCAL_ASR_URL?: string;
   AUTH_TOKEN?: string;
+  LOCK_MODEL_SETTINGS?: string;
 };
+
+export function isModelSettingsLocked(envSeed?: EnvSeed): boolean {
+  const raw = (envSeed?.LOCK_MODEL_SETTINGS || '').trim().toLowerCase();
+  return raw === '1' || raw === 'true' || raw === 'yes';
+}
+
+export function stripPlatformModelPatch(patch: SettingsPatch): SettingsPatch {
+  const safe: SettingsPatch = {};
+  if (patch.voiceMode !== undefined) safe.voiceMode = patch.voiceMode;
+  if (patch.voiceLang !== undefined) safe.voiceLang = patch.voiceLang;
+  if (patch.autoEnglishCard !== undefined) safe.autoEnglishCard = patch.autoEnglishCard;
+  if (patch.reviewHour !== undefined) safe.reviewHour = patch.reviewHour;
+  if (patch.syncMode !== undefined) safe.syncMode = patch.syncMode;
+  if (patch.syncIntervalMin !== undefined) safe.syncIntervalMin = patch.syncIntervalMin;
+  if (patch.syncHour !== undefined) safe.syncHour = patch.syncHour;
+  return safe;
+}
 
 export const PROVIDER_PRESETS = [
   {

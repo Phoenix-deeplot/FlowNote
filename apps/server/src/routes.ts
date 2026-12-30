@@ -36,6 +36,8 @@ import {
   PROVIDER_PRESETS,
   getPublicSettings,
   getSettings,
+  isModelSettingsLocked,
+  stripPlatformModelPatch,
   updateSettings,
   type EnvSeed,
 } from './settings.ts';
@@ -451,8 +453,10 @@ export function createApiApp(
 
   api.put('/v1/settings', async (c) => {
     const driver = await getDriver(c);
-    const body = settingsPatchSchema.parse(await c.req.json());
-    return c.json({ settings: await updateSettings(driver, body, envOf(c)) });
+    const parsed = settingsPatchSchema.parse(await c.req.json());
+    const env = envOf(c);
+    const body = isModelSettingsLocked(env) ? stripPlatformModelPatch(parsed) : parsed;
+    return c.json({ settings: await updateSettings(driver, body, env) });
   });
 
   api.post('/v1/settings/test', async (c) => {
@@ -1491,6 +1495,215 @@ export function createApiApp(
     const res = await handleMcpRequest(driver, payload as JsonRpcReq);
     if (res === null) return c.body(null, 202);
     return c.json(res);
+  });
+
+  /* ---------------- Platform Super-Admin Plane (/admin & /admin/v1/*) ---------------- */
+  const isAdminRequestAuthorized = (c: Context, authToken: string): boolean => {
+    const cfEmail = (c.req.header('cf-access-authenticated-user-email') || '').trim();
+    if (cfEmail) return true;
+    if (!authToken) return true;
+    if ((c.req.header('Authorization') || '') === `Bearer ${authToken}`) return true;
+    return false;
+  };
+
+  api.get('/admin/v1/overview', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const s = await getSettings(driver, env);
+    if (!isAdminRequestAuthorized(c, s.authToken)) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+    const [m, a, u, t, h, ml] = await Promise.all([
+      driver.get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM raw_messages'),
+      driver.get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM assets WHERE status != ?', ['archived']),
+      driver.get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM uploads'),
+      driver.get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM todos'),
+      driver.get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM highlights'),
+      driver.get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM mcp_logs'),
+    ]);
+    return c.json({
+      ok: true,
+      service: 'flownote-admin',
+      version: '2.9.1',
+      adminEmail: (c.req.header('cf-access-authenticated-user-email') || '').trim(),
+      lockModelSettings: isModelSettingsLocked(env),
+      stats: {
+        messages: m?.cnt ?? 0,
+        assets: a?.cnt ?? 0,
+        uploads: u?.cnt ?? 0,
+        todos: t?.cnt ?? 0,
+        highlights: h?.cnt ?? 0,
+        mcpLogs: ml?.cnt ?? 0,
+      },
+      roadmap: {
+        multiUser: 'reserved (migrations/0002_multi_user.sql)',
+        billingAndByok: 'reserved (platform pool + user BYOK + token metering)',
+        reservedEndpoints: ['/admin/v1/users', '/admin/v1/quotas', '/admin/v1/invites', '/admin/v1/billing'],
+      },
+    });
+  });
+
+  api.get('/admin/v1/models', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const s = await getSettings(driver, env);
+    if (!isAdminRequestAuthorized(c, s.authToken)) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+    return c.json({
+      settings: await getPublicSettings(driver, env),
+      presets: PROVIDER_PRESETS,
+      lockModelSettings: isModelSettingsLocked(env),
+    });
+  });
+
+  api.put('/admin/v1/models', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const s = await getSettings(driver, env);
+    if (!isAdminRequestAuthorized(c, s.authToken)) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+    const body = settingsPatchSchema.parse(await c.req.json());
+    return c.json({ settings: await updateSettings(driver, body, env) });
+  });
+
+  api.post('/admin/v1/models/test', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const s = await getSettings(driver, env);
+    if (!isAdminRequestAuthorized(c, s.authToken)) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+    return c.json(await testProviderConnection(driver, env));
+  });
+
+  api.get('/admin', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const s = await getSettings(driver, env);
+    if (!isAdminRequestAuthorized(c, s.authToken)) {
+      return c.text('Unauthorized', 401);
+    }
+    const html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FlowNote 站长运营后台</title>
+<style>
+  :root { color-scheme: light; --bg: #f5f5f4; --card: #ffffff; --ink: #18181b; --ink-2: #52525b; --ink-3: #8a8a93; --teal: #0f766e; --teal-bg: #f0fdfa; --border: rgba(24,24,27,0.08); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 60px; }
+  .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+  .head h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+  .sub { font-size: 13px; color: var(--ink-2); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--teal-bg); color: var(--teal); font-size: 12px; font-weight: 600; border: 1px solid rgba(15,118,110,0.2); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .stat .k { font-size: 12px; color: var(--ink-3); }
+  .stat .v { font-size: 26px; font-weight: 700; margin-top: 2px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+  .row:last-child { border-bottom: none; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(24,24,27,0.14); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn.primary { background: var(--ink); color: #fafafa; border-color: var(--ink); }
+  .muted { color: var(--ink-3); font-size: 12.5px; }
+  .roadmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .rm { border: 1px dashed rgba(24,24,27,0.18); border-radius: 12px; padding: 14px; background: #fafaf9; }
+  .rm h3 { margin: 0 0 4px; font-size: 14px; }
+  .rm p { margin: 0; font-size: 12.5px; color: var(--ink-2); }
+  #testOut { margin-top: 10px; font-size: 13px; color: var(--teal); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>FlowNote 站长运营后台</h1>
+      <div class="sub">私有管理面（<code>/admin/v1/*</code>）· 当前身份：<strong id="adminEmail">加载中…</strong></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span class="pill" id="lockPill">模型锁定：检查中</span>
+      <a class="btn primary" href="/">打开完整工作台</a>
+    </div>
+  </div>
+
+  <div class="grid" id="statsGrid">
+    <div class="stat"><div class="k">记录消息</div><div class="v" id="sMsg">-</div></div>
+    <div class="stat"><div class="k">活跃卡片</div><div class="v" id="sAsset">-</div></div>
+    <div class="stat"><div class="k">上传文件</div><div class="v" id="sUpload">-</div></div>
+    <div class="stat"><div class="k">待办事项</div><div class="v" id="sTodo">-</div></div>
+    <div class="stat"><div class="k">标记重点</div><div class="v" id="sHl">-</div></div>
+    <div class="stat"><div class="k">MCP 调用</div><div class="v" id="sMcp">-</div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <h2 style="margin:0;">全局模型池状态</h2>
+      <button class="btn" id="testBtn" type="button">测试模型连通性</button>
+    </div>
+    <div id="modelRows"><div class="muted">加载中…</div></div>
+    <div id="testOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>Phase 2 预留模块（开放注册与商业化）</h2>
+    <div class="roadmap">
+      <div class="rm"><h3>用户管理（/admin/v1/users）</h3><p>注册用户列表、封禁/启用、角色与数据隔离（migrations/0002_multi_user.sql）。</p></div>
+      <div class="rm"><h3>邀请码与配额（/admin/v1/invites, /quotas）</h3><p>内测邀请码发放、每日免费额度、单用户并发与速率限制。</p></div>
+      <div class="rm"><h3>Token 计费 &amp; 用户 BYOK（/admin/v1/billing）</h3><p>官方模型池按量计费，并支持用户填写自有 API Token 走个人配额。</p></div>
+    </div>
+  </div>
+</div>
+<script>
+async function load() {
+  try {
+    const [ovRes, mRes] = await Promise.all([fetch('/admin/v1/overview'), fetch('/admin/v1/models')]);
+    const ov = await ovRes.json();
+    const md = await mRes.json();
+    document.getElementById('adminEmail').textContent = ov.adminEmail || 'AUTH_TOKEN 模式';
+    document.getElementById('lockPill').textContent = 'LOCK_MODEL_SETTINGS: ' + (ov.lockModelSettings ? '已锁定' : '未锁定（单人模式）');
+    if (ov.stats) {
+      document.getElementById('sMsg').textContent = ov.stats.messages;
+      document.getElementById('sAsset').textContent = ov.stats.assets;
+      document.getElementById('sUpload').textContent = ov.stats.uploads;
+      document.getElementById('sTodo').textContent = ov.stats.todos;
+      document.getElementById('sHl').textContent = ov.stats.highlights;
+      document.getElementById('sMcp').textContent = ov.stats.mcpLogs;
+    }
+    const st = md.settings || {};
+    const rows = [
+      ['主对话模型', (st.chatModel || '未配置') + ' · ' + (st.hasChatApiKey ? st.chatApiKeyMasked : '无 Key')],
+      ['视觉识图模型', (st.visionModel || '跟随主模型/未配置') + (st.hasVisionApiKey ? ' · ' + st.visionApiKeyMasked : '')],
+      ['导图概括模型', (st.summaryModel || '跟随主模型/未配置') + (st.hasSummaryApiKey ? ' · ' + st.summaryApiKeyMasked : '')],
+      ['生图模型', (st.imageModel || '未配置') + (st.hasImageApiKey ? ' · ' + st.imageApiKeyMasked : '')],
+      ['语音转写模型', (st.asrModel || '未配置') + (st.hasAsrApiKey ? ' · ' + st.asrApiKeyMasked : '')],
+      ['API 门禁 AUTH_TOKEN', st.authTokenEnabled ? '已启用' : '未启用（建议配置）'],
+    ];
+    document.getElementById('modelRows').innerHTML = rows.map(([k, v]) => '<div class="row"><span>' + k + '</span><strong>' + v + '</strong></div>').join('');
+  } catch (e) {
+    document.getElementById('modelRows').innerHTML = '<div class="muted">加载失败：' + String(e) + '</div>';
+  }
+}
+document.getElementById('testBtn').addEventListener('click', async () => {
+  const out = document.getElementById('testOut');
+  out.textContent = '正在测试模型连通性…';
+  try {
+    const r = await fetch('/admin/v1/models/test', { method: 'POST' });
+    const d = await r.json();
+    out.textContent = JSON.stringify(d, null, 2);
+  } catch (e) {
+    out.textContent = '测试失败：' + String(e);
+  }
+});
+load();
+</script>
+</body>
+</html>`;
+    return c.html(html);
   });
 
   return api;
