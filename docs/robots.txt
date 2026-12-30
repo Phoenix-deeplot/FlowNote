@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://phoenix-deeplot.github.io/FlowNote/sitemap.xml
+Sitemap: https://docs.zhitree.top/sitemap.xml

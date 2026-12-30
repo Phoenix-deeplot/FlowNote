@@ -61,7 +61,7 @@ jobs:
 
       - name: Auto-update README, CHANGELOG & architecture docs
         env:
-          CLOUD_SITE_URL: ${{ vars.CLOUD_SITE_URL || 'https://zhitree.top' }}
+          CLOUD_SITE_URL: ${{ vars.CLOUD_SITE_URL || 'https://flownote.zhitree.top' }}
         run: |
           node scripts/sync-release-docs.mjs \
             --version "${{ steps.ver.outputs.tag }}" \
@@ -114,3 +114,75 @@ jobs:
           files: |
             release-out/FlowNote-${{ steps.ver.outputs.tag }}.apk
             release-out/SHA256SUMS.txt
+
+  build-ios:
+    runs-on: macos-latest
+    needs: release
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Resolve version tag
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.version }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm run install:all
+
+      - name: Build web assets (optionally bake default cloud API URL)
+        env:
+          VITE_API_BASE_URL: ${{ vars.CLOUD_API_BASE_URL || '' }}
+        run: npm --prefix apps/web run build
+
+      - name: Sync Capacitor iOS (SPM)
+        run: |
+          cd apps/web
+          npx cap sync ios
+
+      - name: Build unsigned Release .app with Xcode
+        run: |
+          xcodebuild \
+            -project apps/web/ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath apps/web/ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA & SHA256
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          APP_PATH="$(find apps/web/ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)"
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: built .app not found"
+            exit 1
+          fi
+          mkdir -p release-out-ios/Payload
+          cp -R "$APP_PATH" release-out-ios/Payload/
+          (cd release-out-ios && zip -qry "FlowNote-${TAG}-unsigned.ipa" Payload && shasum -a 256 "FlowNote-${TAG}-unsigned.ipa" > SHA256SUMS-ios.txt)
+          ls -lh "release-out-ios/FlowNote-${TAG}-unsigned.ipa"
+
+      - name: Upload unsigned IPA to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          files: |
+            release-out-ios/FlowNote-${{ steps.ver.outputs.tag }}-unsigned.ipa
+            release-out-ios/SHA256SUMS-ios.txt

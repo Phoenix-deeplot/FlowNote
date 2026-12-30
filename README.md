@@ -14,7 +14,7 @@
 
 **[🌐 官方官网与下载](https://flownote.zhitree.top)** ·
 **[📥 下载 Android APK](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk)** ·
-**[📊 互动架构 Demo](https://phoenix-deeplot.github.io/FlowNote/architecture.html)**
+**[📊 互动架构 Demo](https://docs.zhitree.top/architecture.html)**
 
 </div>
 
@@ -36,7 +36,9 @@
 
 ## 界面与工作流一览
 
-> 在线体验交互 Demo：**[flownote.zhitree.top/#preview](https://flownote.zhitree.top/#preview)** · 完整互动架构页：**[architecture.html](https://phoenix-deeplot.github.io/FlowNote/architecture.html)**
+> 在线体验交互 Demo：**[flownote.zhitree.top/#preview](https://flownote.zhitree.top/#preview)** · 完整互动架构页：**[docs.zhitree.top/architecture.html](https://docs.zhitree.top/architecture.html)**
+
+![流记 FlowNote 15 秒实操演示：传 PDF → 0-Token 一键存卡与 FSRS 复习 → Cloudflare 同步 → Codex/DeepSeek MCP 双向回推](./docs/assets/demo-workflow.gif)
 
 ![流记 FlowNote 移动端三联界面示意图：单一记录流、0-Token 卡片沉淀与英语词卡 FSRS 复习](./docs/assets/preview-mobile-flow.png)
 
@@ -87,9 +89,9 @@ e:/AI-Notes/zhitree/
 ├── .github/workflows/       # CI 校验 + 自动 Release APK + GitHub Pages
 ├── api/index.ts             # Vercel Serverless 入口
 ├── migrations/0001_init.sql # Cloudflare D1 初始化迁移（含 upload_texts）
-├── agent/                   # 电脑端 Python 零依赖工具集（sync.py / mcp_bridge.py / asr_local.py）
+├── agent/                   # 电脑端 Python 零依赖工具集（sync.py / control_server.py / mcp_bridge.py / asr_local.py）
 ├── sync.config.example.json # 电脑端同步配置模板（复制为 sync.config.json，已 gitignore）
-├── start.bat · dev.bat · sync-pc.bat · stop-sync.bat · deploy-cloudflare.bat · deploy-vercel.bat · build-android-apk.bat
+├── start.bat · dev.bat · sync-pc.bat · control-pc.bat · stop-sync.bat · deploy-cloudflare.bat · deploy-vercel.bat · build-android-apk.bat
 └── wrangler.jsonc · vercel.json · Dockerfile · docker-compose.yml · .env.example
 ```
 
@@ -101,10 +103,12 @@ e:/AI-Notes/zhitree/
 |---|---|
 | `start.bat` | Windows 一键启动：自动安装依赖、构建前端并启动 `http://localhost:3080` |
 | `dev.bat` | 开发模式：同时启动后端热重载与 Vite 前端开发服务器 |
-| `sync-pc.bat` | 电脑端后台静默同步：首次自动启动 10 秒中文配置向导；启动后先校验首轮同步，再拉起无窗口 `pythonw` 后台常驻并**自动关闭窗口**（日志写 `sync.log`） |
-| `stop-sync.bat` | 一键停止 `sync-pc.bat` 启动的后台同步进程并清理 `sync.pid` |
-| `sync.config.example.json` | 同步配置模板（字段：`server` / `outDir` / `authToken` / `mode` / `intervalSec`）；复制为 `sync.config.json`（已 gitignore） |
-| `agent/sync.py` | 零依赖增量同步核心：支持 `--init` 向导、`--gen-token` 生成令牌、`--config`、`--watch`、`--once` |
+| `sync-pc.bat` | 电脑端后台静默**双向同步**：首次自动启动 10 秒中文配置向导；拉起无窗口 `pythonw` 后台常驻（同时挂载本地 PC 控制台 `:3081`）并**自动关闭窗口**（日志写 `sync.log`） |
+| `control-pc.bat` | 打开极简本地 PC Control 控制台（`http://127.0.0.1:3081`）：管今日待办/拍板、看冲突处理、检索/微调 Markdown（`Ctrl+S` 即时推回手机）、一键用 VS Code / Obsidian 打开 |
+| `stop-sync.bat` | 一键停止 `sync-pc.bat` / `control-pc.bat` 启动的后台进程并清理 `sync.pid` |
+| `sync.config.example.json` | 同步配置模板（字段：`server` / `outDir` / `authToken` / `mode` / `intervalSec` / `controlPort`）；复制为 `sync.config.json`（已 gitignore） |
+| `agent/sync.py` | 零依赖**双向同步**核心：支持乐观锁 `expectedVersion` 推送、新建 `.md` 自动回写 Frontmatter、双端冲突另存 `*.conflict-*.md`（绝不覆盖）、`TODO.md` 勾选双向同步 |
+| `agent/control_server.py` | 零依赖本地 PC Control 控制台服务端（仅监听 `127.0.0.1`，默认端口 `3081`，可独立运行或随 `sync.py --watch` 启动） |
 | `agent/mcp_bridge.py` | 零依赖 `stdio ↔ HTTP` MCP 桥接器；默认自动读取 `sync.config.json`，无需重复填 URL 与 Token |
 | `agent/asr_local.py` | 可选免费本地离线语音转写服务（Sherpa-ONNX / SenseVoice） |
 | `deploy-cloudflare.bat` & `wrangler.jsonc` | Cloudflare Workers + D1 一键部署（默认 `WEB_UI_MODE=api-only`，可配 `ADMIN_HOST` / `LOCK_MODEL_SETTINGS`） |
@@ -156,9 +160,12 @@ npx wrangler secret put AUTH_TOKEN   # 可用 python agent/sync.py --gen-token �
    - **最省事**：在 App/网页「偏好」点击 **「导出 sync.config.json」**，放到 FlowNote 根目录；
    - **或者**复制 **[sync.config.example.json](./sync.config.example.json)** 改名为 `sync.config.json`，填入 `server`、`outDir`、`authToken`；
    - **或者**直接双击 **[sync-pc.bat](./sync-pc.bat)**，首次缺失配置时会自动弹出 10 秒中文向导（输入 `gen` 可直接生成令牌）。
-3. **双击 [sync-pc.bat](./sync-pc.bat) 开始同步**：
+3. **双击 [sync-pc.bat](./sync-pc.bat) 或 [control-pc.bat](./control-pc.bat) 开始双向同步**：
    - 自动读取 `sync.config.json`（优先级：命令行参数 > 环境变量 > `sync.config.json` > 默认值）；
-   - 增量投影卡片（含个人笔记与被否决方案）、**`TODO.md`**、**`INDEX.md`**、独立附件 **`uploads/`** 及 PDF/DOCX/XLSX 提取文本 **`uploads/*.extracted.md`**，绝不覆盖 `local/` 手写目录。
+   - **双向同步**：`inbox/`、`projects/`、`english/` 下的修改与新建 `.md` 自动带乐观锁推回云端并同步手机（手机切回前台自动刷新，前台活跃每 15s 增量拉取）；双端同时改时绝不覆盖，自动另存 `*.conflict-*.md`；
+   - **`TODO.md` 双向勾选**：把 `[ ]` 改为 `[x]`（保留末尾 `<!-- todo:... -->`）自动回写手机待办；
+   - **`local/` 纯本地隔离**：绝不上传、绝不覆盖；也可在本地 PC 控制台（`http://127.0.0.1:3081`）一键「移入云同步」；
+   - 同步目录同时包含 **`INDEX.md`**、独立附件 **`uploads/`** 及 PDF/DOCX/XLSX 提取文本 **`uploads/*.extracted.md`**。
    - **Windows 无黑窗开机自启（任务计划每 5 分钟静默同步，命令行不含明文 Token）**：
      ```powershell
      $action = New-ScheduledTaskAction -Execute "pythonw.exe" -Argument "e:\AI-Notes\zhitree\agent\sync.py --config e:\AI-Notes\zhitree\sync.config.json --once"
@@ -203,17 +210,19 @@ url = "https://flownote-api.zhitree.top/mcp"
 
 本仓库已配置 3 条 GitHub Actions 流水线（[`.github/workflows/`](./.github/workflows)）：
 - **`ci.yml`**：每次 Push / PR 自动检查 12 个共享后端模块零 `node:` 导入、TS 类型、Vite 构建与 Python 语法。
-- **`release.yml`**：只需推送版本标签即可**全自动更新文档 + 构建 APK + 发布 Release**：
+- **`release.yml`**：只需推送版本标签即可**全自动更新文档 + 构建 Android APK & iOS 未签名 `.ipa`（`macos-latest`）+ 发布 Release**：
   ```bash
   git tag v2.9.2
   git push origin v2.9.2
   ```
-  自动执行 `scripts/sync-release-docs.mjs` 同步更新 `README.md`、`README_EN.md`、`CHANGELOG.md`、`docs/architecture.html`、`package.json` 与 `build.gradle`，自动提交回 `main` 并附带 `FlowNote-vX.Y.Z.apk` 与 `SHA256SUMS.txt` 发布 Release。
-- **`pages.yml`**：自动把 `docs/`（架构文档与互动 Demo）部署到 GitHub Pages。
+  自动执行 `scripts/sync-release-docs.mjs` 同步更新 `README.md`、`README_EN.md`、`CHANGELOG.md`、`docs/architecture.html`、`package.json` 与 `build.gradle`，并附带 `FlowNote-vX.Y.Z.apk`、`FlowNote-vX.Y.Z-unsigned.ipa`（可用 AltStore / SideStore / Sideloadly 侧载，或在 Mac 上签名上传 TestFlight）与 SHA256 校验文件发布 Release。
+- **`pages.yml`**：自动把 `docs/`（架构文档、互动 Demo 与 `CNAME`）部署到 GitHub Pages（**`https://docs.zhitree.top`**）。
   > 下载落地页与 SEO 文件（`index.html`、`robots.txt`、`sitemap.xml`）独立存放在闭源建站仓库 `zhitree-site/`，用于部署到 Vercel（`flownote.zhitree.top`）。
 
 ---
 
-## 开源协议
+## 支持与开源协议
 
-基于 [Apache-2.0](./LICENSE) 开源 · 更新日志见 [CHANGELOG.md](./CHANGELOG.md)。
+如果 **流记 · FlowNote** 对你的 AI 工作流有帮助，欢迎点一颗 **Star ⭐** 支持持续迭代，或提交 [Issue / PR](https://github.com/Phoenix-deeplot/FlowNote/issues) 反馈需求与建议。
+
+基于 [Apache-2.0](./LICENSE) 开源 · 更新日志见 [CHANGELOG.md](./CHANGELOG.md) · 官网 [flownote.zhitree.top](https://flownote.zhitree.top) · 架构文档 [docs.zhitree.top](https://docs.zhitree.top/architecture.html)。

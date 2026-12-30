@@ -92,10 +92,14 @@
 
 ---
 
-## 三、iPhone 测试方式
+## 三、iPhone 测试方式（免 Mac 自动打包 `.ipa` + PWA）
 
-- **立即可测（推荐内测）**：用 iPhone **Safari** 打开已部署的 HTTPS 后端地址 → 点击底部分享按钮 → **「添加到主屏幕」**，即可作为全屏独立 PWA 使用（支持语音、拍照、PDF/Word/Excel 解析、左滑删除）。
-- **原生 iOS App（IPA / TestFlight）**：本仓库已生成标准 Xcode 工程 **`apps/web/ios/App/App.xcodeproj`**，在 macOS 上安装 Xcode 后运行 `npx cap open ios` 即可签名打包上传 TestFlight。
+- **方式 1（零配置立即可测）**：用 iPhone **Safari** 打开已部署的 HTTPS 后端地址（自建需设 `WEB_UI_MODE=public`）→ 点击底部分享按钮 → **「添加到主屏幕」**，即可作为全屏独立 PWA 使用（支持语音、拍照、PDF/Word/Excel 解析、左滑删除）。
+- **方式 2（自动化打包未签名 `.ipa`，无需本地 Mac）**：
+  - 公开仓库 `release.yml` 每次发版 tag 会在 GitHub **`macos-latest`** runner 上自动构建 **`FlowNote-vX.Y.Z-unsigned.ipa`** + `SHA256SUMS-ios.txt` 并上传到 GitHub Releases；
+  - 私有仓库 `FlowNote_V0` 已配置独立工作流 **`.github/workflows/build-ios.yml`**（手动点 **Run workflow** 即可产出内置 `https://flownote-api.zhitree.top` 的商业版 `FlowNote-cloud-unsigned.ipa`）；
+  - 安装方式：使用 **AltStore / SideStore / Sideloadly** 自签侧载到 iPhone（免费 Apple ID 7 天重签），或使用付费开发者证书重签上传 **TestFlight**。
+- **方式 3（原生 Xcode 工程）**：仓库已包含 Capacitor 8 SPM 工程 **`apps/web/ios/App/App.xcodeproj`**，在 macOS 上安装 Xcode 后运行 `npx cap open ios` 即可直接真机调试与上架。
 
 ---
 
@@ -117,10 +121,11 @@
    - 直接双击 **[sync-pc.bat](./sync-pc.bat)**（未检测到配置时会自动启动 10 秒中文向导 `python agent\sync.py --init`）。
 3. **启动与停止**：
    ```powershell
-   # 双击 sync-pc.bat：校验首轮同步后自动转入 pythonw 静默后台并关闭窗口（日志在 sync.log）
-   # 双击 stop-sync.bat：一键停止后台同步进程并清理 sync.pid
+   # 双击 sync-pc.bat：校验首轮同步后自动转入 pythonw 静默后台双向同步并挂载本地控制台 (:3081)
+   # 双击 control-pc.bat：打开极简本地 PC Control 控制台 http://127.0.0.1:3081
+   # 双击 stop-sync.bat：一键停止后台同步/控制台进程并清理 sync.pid
 
-   # 也可命令行单次同步验证：
+   # 也可命令行单次双向同步验证：
    python agent\sync.py --config sync.config.json --once
 
    # Windows 无黑窗任务计划（每 5 分钟静默同步，不含明文 Token）
@@ -136,14 +141,14 @@
 ```text
 e:\AI-Notes\zt\
 ├── INDEX.md          # 目录总览与 AI 读取指引（每次同步自动更新）
-├── TODO.md           # 待办清单（区分自己记 / AI 提炼 / 电脑回流，附关联卡片）
-├── projects\         # L2 项目活文档 / Handoff 方案（含 YAML、个人笔记与被否决方案）
-├── english\          # 英语词卡 2.0
-├── inbox\            # L1 知识卡片
+├── TODO.md           # 待办清单（双向勾选同步：保留 <!-- todo:... --> 锚点）
+├── projects\         # L2 项目活文档 / Handoff 方案（双向同步；冲突另存 *.conflict-*.md）
+├── english\          # 英语词卡 2.0（双向同步）
+├── inbox\            # L1 知识卡片（双向同步；新建 .md 自动回写 Frontmatter 并推手机）
 ├── uploads\          # 独立上传的 PDF / Word / Excel / 图片 / 录音
 │   └── *.extracted.md # PDF/DOCX/XLSX 提取文本（纯文本 AI 可直接阅读）
 ├── assets\           # 卡片内嵌附件
-└── local\            # 你自己在电脑手写的文件（同步脚本绝不覆盖）
+└── local\            # 你自己在电脑手写的纯本地草稿（永不上传、绝不覆盖；可在控制台一键移入 inbox）
 ```
 
 **常见本地 AI 接法：**

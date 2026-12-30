@@ -14,7 +14,7 @@ Open-source personal AI knowledge flow · PDF/DOCX/XLSX parsing · 0-Token local
 
 **[🌐 Official Site & Download](https://flownote.zhitree.top)** ·
 **[📥 Download Android APK](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk)** ·
-**[📊 Interactive Architecture](https://phoenix-deeplot.github.io/FlowNote/architecture.html)**
+**[📊 Interactive Architecture](https://docs.zhitree.top/architecture.html)**
 
 </div>
 
@@ -35,7 +35,9 @@ AI chats vanish into disconnected threads. **FlowNote** keeps one frictionless c
 
 ## Visual Overview
 
-> Live interactive demo: **[flownote.zhitree.top/#preview](https://flownote.zhitree.top/#preview)** · Full interactive architecture simulator: **[architecture.html](https://phoenix-deeplot.github.io/FlowNote/architecture.html)**
+> Live interactive demo: **[flownote.zhitree.top/#preview](https://flownote.zhitree.top/#preview)** · Full interactive architecture simulator: **[docs.zhitree.top/architecture.html](https://docs.zhitree.top/architecture.html)**
+
+![FlowNote 15-Second Workflow Demo: PDF Parsing, 0-Token Cards, Cloudflare Sync & MCP Handoff](./docs/assets/demo-workflow.gif)
 
 ![FlowNote Mobile Flow: Single Stream, 0-Token Cards, and Evening FSRS English Review](./docs/assets/preview-mobile-flow.png)
 
@@ -80,9 +82,9 @@ docker compose up -d --build
 ## Connect Local AI Agents (MCP + Sync)
 
 - **1-Click `AUTH_TOKEN` Generation**: Click **"一键自动生成 AUTH_TOKEN"** in backend settings (or run `python agent/sync.py --gen-token`).
-- **Config-File Incremental Markdown Sync** (exports `INDEX.md`, `TODO.md`, Living Docs, and `uploads/*.extracted.md` while never overwriting `local/`):
+- **Two-Way Config-File Markdown Sync + Local PC Control Console** (bidirectional sync for `inbox/`, `projects/`, `english/`, and `TODO.md` checkboxes with optimistic locking `expectedVersion`, zero-overwrite `*.conflict-*.md` protection, and `local/` kept strictly local-only; mobile pulls deltas automatically on foreground resume & every 15s):
   1. Export **`sync.config.json`** from Settings (or copy **`sync.config.example.json`**, or run `python agent/sync.py --init` — `sync.config.json` is gitignored).
-  2. Double-click **`sync-pc.bat`** (auto-runs `--init` on first launch if missing), or execute:
+  2. Double-click **`sync-pc.bat`** for silent background sync, or double-click **`control-pc.bat`** to open the local Control Console at `http://127.0.0.1:3081`, or execute:
 ```bash
 python agent/sync.py --config sync.config.json
 ```
@@ -118,9 +120,10 @@ python agent/sync.py --config sync.config.json
 | File | Purpose |
 |---|---|
 | `start.bat` / `dev.bat` | Windows one-click production start (`:3080`) / local hot-reload dev mode |
-| `sync-pc.bat` / `stop-sync.bat` | Background PC sync launcher (auto-closes window once detached via `pythonw`, logs to `sync.log`) and clean stop script |
-| `sync.config.example.json` | Template for gitignored `sync.config.json` (`server`, `outDir`, `authToken`, `mode`, `intervalSec`) |
-| `agent/sync.py` | Zero-dep incremental sync agent (`--init`, `--gen-token`, `--config`, `--watch`, `--once`) |
+| `sync-pc.bat` / `control-pc.bat` / `stop-sync.bat` | Silent two-way PC sync launcher, local Control Console shortcut (`http://127.0.0.1:3081`), and clean stop script |
+| `sync.config.example.json` | Template for gitignored `sync.config.json` (`server`, `outDir`, `authToken`, `mode`, `intervalSec`, `controlPort`) |
+| `agent/sync.py` | Zero-dep two-way sync agent (`expectedVersion` optimistic locking, `*.conflict-*.md` guard, `TODO.md` checkbox sync) |
+| `agent/control_server.py` | Zero-dep localhost-only PC Control Console (`127.0.0.1:3081`, conflict resolver, todos, drag-drop upload, VS Code/Obsidian open) |
 | `agent/mcp_bridge.py` | Zero-dep `stdio ↔ HTTP` MCP bridge (auto-reads `sync.config.json`) |
 | `agent/asr_local.py` | Optional offline Sherpa-ONNX / SenseVoice ASR service |
 | `deploy-cloudflare.bat` & `wrangler.jsonc` | Cloudflare Workers + D1 deployment (`api-only` + `ADMIN_HOST` + `LOCK_MODEL_SETTINGS`) |
@@ -133,11 +136,13 @@ python agent/sync.py --config sync.config.json
 
 ## Automated Releases & Docs Sync
 
-Push a semantic tag to trigger `.github/workflows/release.yml` — it automatically updates `README.md`, `README_EN.md`, `CHANGELOG.md`, `docs/architecture.html`, builds `FlowNote-vX.Y.Z.apk` with SHA256 checksums, publishes the GitHub Release, and redeploys GitHub Pages (architecture docs only via `pages.yml`):
+Push a semantic tag to trigger `.github/workflows/release.yml` — it automatically updates `README.md`, `README_EN.md`, `CHANGELOG.md`, `docs/architecture.html`, builds **`FlowNote-vX.Y.Z.apk` (Android)** and **`FlowNote-vX.Y.Z-unsigned.ipa` (iOS via `macos-latest` — sideload with AltStore/SideStore/Sideloadly or re-sign for TestFlight)** with SHA256 checksums, publishes the GitHub Release, and redeploys GitHub Pages to **[https://docs.zhitree.top](https://docs.zhitree.top/architecture.html)**:
 
 ```bash
 git tag v2.9.2
 git push origin v2.9.2
 ```
 
-Licensed under [Apache-2.0](./LICENSE). See [CHANGELOG.md](./CHANGELOG.md) for release history.
+If FlowNote saves you time across mobile AI and desktop coding agents, consider giving it a **Star ⭐** or opening an [Issue / PR](https://github.com/Phoenix-deeplot/FlowNote/issues)!
+
+Licensed under [Apache-2.0](./LICENSE) · [CHANGELOG.md](./CHANGELOG.md) · [Official Site](https://flownote.zhitree.top) · [Docs](https://docs.zhitree.top/architecture.html).
