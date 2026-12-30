@@ -6,7 +6,29 @@
 
 ## 一、后端云端部署（三选一）
 
-### 方案 A（推荐）：Cloudflare Workers + D1（免费、持久化、自带 HTTPS）
+### 方案 A（推荐）：Cloudflare Workers + D1（纯 API 后端，免费、持久化、自带 HTTPS）
+
+推荐与 **Vercel 静态官网（`zhitree.top`）** 分工部署：**官网只负责展示、下载与 SEO**，**Cloudflare Workers + D1 负责 App 后端 API（`api.zhitree.top`）**，避免公开匿名 Web 聊天入口与密钥泄露风险。
+
+#### 方式 A1（推荐，免本机 CLI）：在私有部署仓库通过 GitHub Actions 一键部署
+
+如果你不想把部署记录、Worker 名称或 Actions 日志留在公开仓库，可以在**自己的私有部署仓库**中新建 `.github/workflows/deploy-cloudflare.yml`，在工作流里拉取本仓库代码、注入私有 Secrets（`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`CF_D1_DATABASE_ID`）并执行 D1 迁移与 `wrangler deploy`。
+
+1. **Cloudflare 网页端准备（只需一次）**：
+   - 左侧 `Storage & Databases → D1 SQL Database → Create`，新建 `zhitree-db`，复制它的 **Database ID**；
+   - 右上角头像 → `My Profile → API Tokens → Create Token`，基于 **Edit Cloudflare Workers** 模板创建（确保包含 D1 Edit 权限），复制 Token；同时在主页 URL 或侧栏复制 **Account ID**。
+2. **私有仓库配置 3 个 Secret**（`Settings → Secrets and variables → Actions → New repository secret`）：
+   - `CLOUDFLARE_API_TOKEN`
+   - `CLOUDFLARE_ACCOUNT_ID`
+   - `CF_D1_DATABASE_ID`
+   - *(可选 Repository Variables：`CF_WORKER_NAME`、`CF_D1_DATABASE_NAME`、`CF_SITE_URL`)*
+3. **一键触发部署**：打开私有仓库 `Actions → Run workflow`（默认 `web_ui_mode = api-only`、`run_migration = true`）。
+4. **首次部署后配置门禁与模型**（后续重跑 workflow 会自动保留）：
+   - 建议在 Cloudflare Worker 后台 `Settings → Variables and Secrets` 必配 `AUTH_TOKEN`（公网接口门禁密码，防止 `/v1/*` 与 `/mcp` 被陌生人调用）；
+   - `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL`（及可选 `VISION_*`）既可以在 Secrets 设默认值，也可以直接在 App/管理后台设置页填写（存入 D1 的配置优先级高于环境变量默认值）；
+   - `Settings → Domains & Routes` 绑定自定义域名 `api.zhitree.top`，访问 `https://api.zhitree.top/health` 验证返回 `ok: true`。
+
+#### 方式 A2（本机 CLI 部署）
 
 1. 登录并创建数据库（只需执行一次）：
    ```powershell
@@ -23,11 +45,15 @@
    npx wrangler secret put VISION_BASE_URL
    npx wrangler secret put VISION_API_KEY
    npx wrangler secret put VISION_MODEL
-   # 可选：给测试包加访问令牌
+   # 强烈建议：公网部署配置访问令牌
    npx wrangler secret put AUTH_TOKEN
    ```
-4. 双击运行 [deploy-cloudflare.bat](./deploy-cloudflare.bat)，完成前端构建、D1 表迁移（含 `upload_texts`）和 Workers 发布。
-5. 部署后将获得的 `https://zhitree.<你的子域>.workers.dev`（或绑定的自定义域名）发给测试者或填入 App。
+4. 默认运行模式（可在 `wrangler.jsonc` 的 `vars` 中调整）：
+   - `WEB_UI_MODE = "api-only"`（**默认**）：仅暴露 App API（`/v1/*`）、`/mcp`、`/share/*`、`/health`；浏览器访问根路径 `/` 会 `302` 跳转到 `SITE_URL`（默认 `https://zhitree.top`），避免公开匿名网页入口。
+   - `WEB_UI_MODE = "public"`（可选，仅供极客自建私有 iPhone PWA）：配合 `AUTH_TOKEN` 一起开启，Safari「添加到主屏幕」即可全屏使用。
+   - `SITE_URL = "https://zhitree.top"`：官网展示页地址。
+5. 双击运行 [deploy-cloudflare.bat](./deploy-cloudflare.bat)，完成前端构建、D1 表迁移（含 `upload_texts`）和 Workers 发布。
+6. 部署后将获得的 `https://zhitree.<你的子域>.workers.dev`（或绑定的自定义域名 `https://api.zhitree.top`）填入 App「偏好 → 云端服务器连接」。
 
 ### 方案 B：自有 VPS / 服务器 Docker 一键部署（适合 `zhitree.top`）
 

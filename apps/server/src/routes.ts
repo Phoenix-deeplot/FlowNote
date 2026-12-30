@@ -311,7 +311,7 @@ export function createApiApp(
     return c.json({
       ok: true,
       service: 'flownote',
-      version: '2.9',
+      version: '2.9.1',
       messages: m?.cnt ?? 0,
       assets: a?.cnt ?? 0,
       uploads: u?.cnt ?? 0,

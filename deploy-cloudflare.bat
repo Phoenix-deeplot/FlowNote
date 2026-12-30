@@ -27,11 +27,16 @@ call npm run build || goto :err
 echo [2/3] 执行 D1 数据库表迁移（含 upload_texts 表）...
 call npx wrangler d1 execute zhitree-db --remote --file=migrations/0001_init.sql || goto :err
 
-echo [3/3] 部署到 Cloudflare Workers（含静态前端 + HTTPS）...
+echo [3/3] 部署到 Cloudflare Workers（默认 api-only 模式 + HTTPS）...
 call npx wrangler deploy || goto :err
 
 echo.
-echo 部署完成！把输出的 *.workers.dev（或自定义域名）填入 App「偏好 → 云端服务器连接」即可给测试者使用。
+echo 部署完成！
+echo   - 默认模式 WEB_UI_MODE=api-only：仅暴露 App API（/v1/*）、/mcp、/share/*、/health，
+echo     浏览器直接访问 / 会 302 跳转至 https://zhitree.top（避免公开匿名 Web 聊天入口）。
+echo   - 公网部署建议务必设置访问令牌：npx wrangler secret put AUTH_TOKEN
+echo   - 若自建用户需要开启私有 iPhone PWA，请将 wrangler.jsonc 中 WEB_UI_MODE 改为 "public" 并配置 AUTH_TOKEN。
+echo   - 把输出的 *.workers.dev（或绑定的 api.zhitree.top）填入 App「偏好 → 云端服务器连接」即可使用。
 pause
 goto :eof
 

@@ -7,7 +7,9 @@ import { createApiApp } from './routes.ts';
 
 export type WorkerEnv = {
   DB: D1LikeDatabase;
-  ASSETS: { fetch(request: Request): Promise<Response> };
+  ASSETS?: { fetch(request: Request): Promise<Response> };
+  WEB_UI_MODE?: string;
+  SITE_URL?: string;
   OPENAI_BASE_URL?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
@@ -77,6 +79,29 @@ const api = createApiApp(
 app.route('/', api);
 
 app.all('*', (c) => {
+  const mode = (c.env.WEB_UI_MODE || 'api-only').trim().toLowerCase();
+  const siteUrl = (c.env.SITE_URL || 'https://zhitree.top').trim();
+  if (mode !== 'public' || !c.env.ASSETS) {
+    if (c.req.path === '/' || c.req.path === '/index.html') {
+      if ((c.req.header('accept') || '').includes('text/html')) {
+        return c.redirect(siteUrl, 302);
+      }
+      return c.json({
+        ok: true,
+        service: 'flownote-api',
+        version: '2.9.1',
+        mode: 'api-only',
+        site: siteUrl,
+        endpoints: {
+          health: '/health',
+          api: '/v1/*',
+          mcp: '/mcp',
+          share: '/share/*',
+        },
+      });
+    }
+    return c.json({ error: 'Not Found', mode: 'api-only', site: siteUrl }, 404);
+  }
   return c.env.ASSETS.fetch(c.req.raw);
 });
 
