@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  downloadSyncConfigFile,
   getApiBaseUrl,
   getAuthToken,
   saveSettings,
@@ -165,6 +166,19 @@ export function SettingsModal({
               </button>
               <button type="button" className="primary-btn" onClick={handleApplyServer}>
                 应用并重连
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => {
+                  downloadSyncConfigFile({
+                    server: serverUrl.trim() || window.location.origin,
+                    authToken: serverToken.trim(),
+                  });
+                  onToast('已导出 sync.config.json，放到 FlowNote 根目录后双击 sync-pc.bat 即可同步');
+                }}
+              >
+                导出同步配置
               </button>
             </div>
             {connStatus && (

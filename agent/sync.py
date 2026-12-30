@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import secrets
 import sys
 import time
 import urllib.parse
@@ -315,33 +317,176 @@ def fetch_sync_policy(server: str, token: str = "") -> dict:
         return {"syncMode": "interval", "syncIntervalMin": 5, "syncHour": 21}
 
 
+def generate_auth_token() -> str:
+    return f"fn_{secrets.token_hex(24)}"
+
+
+def find_default_config_path() -> Path | None:
+    candidates = [
+        Path.cwd() / "sync.config.json",
+        Path(__file__).resolve().parent.parent / "sync.config.json",
+    ]
+    for p in candidates:
+        if p.is_file():
+            return p
+    return None
+
+
+def load_sync_config(config_path: str = "") -> tuple[dict, Path | None]:
+    target: Path | None = Path(config_path) if config_path else find_default_config_path()
+    if not target or not target.is_file():
+        return {}, None
+    raw = json.loads(target.read_text(encoding="utf-8-sig"))
+    if not isinstance(raw, dict):
+        return {}, target
+    interval_raw = raw.get("intervalSec", raw.get("interval", 0))
+    try:
+        interval_sec = max(0, int(interval_raw or 0))
+    except Exception:
+        interval_sec = 0
+    mode_raw = str(raw.get("mode", "") or "").strip().lower()
+    mode = mode_raw if mode_raw in ("watch", "once") else ""
+    cfg = {
+        "server": str(raw.get("server", "") or "").strip(),
+        "outDir": str(raw.get("outDir") or raw.get("out_dir") or raw.get("out") or "").strip(),
+        "authToken": str(raw.get("authToken") or raw.get("auth_token") or raw.get("token") or "").strip(),
+        "mode": mode,
+        "intervalSec": interval_sec,
+    }
+    return cfg, target
+
+
+def run_init_wizard(target: Path) -> Path:
+    existing: dict = {}
+    if target.is_file():
+        try:
+            existing, _ = load_sync_config(str(target))
+        except Exception:
+            existing = {}
+
+    default_server = existing.get("server") or "https://flownote-api.zhitree.top"
+    default_out = existing.get("outDir") or "e:/AI-Notes/zt"
+    default_mode = existing.get("mode") or "watch"
+    has_old_tok = bool(existing.get("authToken"))
+
+    print("")
+    print("=== 流记 · FlowNote 电脑同步配置向导 ===")
+    print(f"配置文件路径：{target}")
+    print("")
+
+    server = input(f"1. 远程后端地址 [{default_server}]: ").strip() or default_server
+    out_dir = input(f"2. 本地同步文件夹 [{default_out}]: ").strip() or default_out
+    tok_hint = "回车保留现有/输入 gen 自动生成" if has_old_tok else "留空无令牌/输入 gen 自动生成"
+    tok_in = input(f"3. AUTH_TOKEN ({tok_hint}): ").strip()
+
+    generated = False
+    if tok_in.lower() == "gen":
+        auth_token = generate_auth_token()
+        generated = True
+    elif tok_in:
+        auth_token = tok_in
+    elif has_old_tok:
+        auth_token = existing["authToken"]
+    else:
+        auth_token = ""
+
+    mode_in = input(f"4. 同步模式 watch(持续) / once(单次) [{default_mode}]: ").strip().lower()
+    mode = mode_in if mode_in in ("watch", "once") else default_mode
+
+    payload = {
+        "server": server.rstrip("/"),
+        "outDir": out_dir,
+        "authToken": auth_token,
+        "mode": mode,
+        "intervalSec": int(existing.get("intervalSec", 0) or 0),
+    }
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    print("")
+    print(f"[OK] 已写入配置：{target}（已加入 .gitignore，不会误提交 Git）")
+    if generated:
+        print("")
+        print("[重要] 已为你自动生成新的 AUTH_TOKEN：")
+        print(f"  {auth_token}")
+        print("请将同一串令牌填入 Cloudflare Worker Secret (AUTH_TOKEN) 或后台设置页，以及手机 App「偏好」。")
+    print("")
+    print("后续只需双击 sync-pc.bat 即可自动同步；agent/mcp_bridge.py 也会自动读取同一份配置。")
+    print("")
+    return target
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="流记 · FlowNote 本地 Markdown 增量同步 Agent")
-    parser.add_argument("--server", default="http://127.0.0.1:3080", help="后端地址")
-    parser.add_argument("--out", default="e:/AI-Notes/zt", help="本地 Markdown 投影目录")
-    parser.add_argument("--token", default="", help="可选 Bearer Token")
+    parser.add_argument("--config", default="", help="JSON 配置文件路径（默认自动查找 sync.config.json）")
+    parser.add_argument("--init", action="store_true", help="交互式创建或更新 sync.config.json")
+    parser.add_argument("--gen-token", action="store_true", help="自动生成一个高强度 fn_... AUTH_TOKEN 并退出")
+    parser.add_argument("--server", default=None, help="后端地址（优先级高于环境变量与配置文件）")
+    parser.add_argument("--out", default=None, help="本地 Markdown 投影目录")
+    parser.add_argument("--token", default=None, help="可选 Bearer Token")
     parser.add_argument("--once", action="store_true", help="仅同步一次")
     parser.add_argument("--watch", action="store_true", help="按后端同步策略持续同步")
-    parser.add_argument("--interval", type=int, default=0, help="强制轮询间隔秒数（0 表示自动读取后端设置）")
+    parser.add_argument("--interval", type=int, default=None, help="强制轮询间隔秒数（0 表示自动读取后端设置）")
     args = parser.parse_args()
 
-    out_dir = Path(args.out)
-    if args.watch and not args.once:
+    if args.gen_token:
+        print(generate_auth_token())
+        return
+
+    repo_default_cfg = Path(__file__).resolve().parent.parent / "sync.config.json"
+    if args.init:
+        run_init_wizard(Path(args.config) if args.config else repo_default_cfg)
+        return
+
+    cfg, cfg_path = load_sync_config(args.config)
+    if args.config and cfg_path is None:
+        print(f"[error] 未找到指定的配置文件: {args.config}", file=sys.stderr)
+        sys.exit(1)
+
+    server = (
+        args.server
+        or os.environ.get("FLOWNOTE_SERVER", "").strip()
+        or cfg.get("server")
+        or "http://127.0.0.1:3080"
+    ).rstrip("/")
+    out_raw = (
+        args.out
+        or os.environ.get("FLOWNOTE_OUT_DIR", "").strip()
+        or cfg.get("outDir")
+        or "e:/AI-Notes/zt"
+    )
+    token = (
+        args.token
+        if args.token is not None
+        else (os.environ.get("FLOWNOTE_AUTH_TOKEN", "").strip() or cfg.get("authToken") or "")
+    )
+    interval = (
+        args.interval
+        if args.interval is not None
+        else int(cfg.get("intervalSec", 0) or 0)
+    )
+    watch_mode = args.watch or (not args.once and cfg.get("mode") == "watch")
+
+    if cfg_path:
+        print(f"[config] 已加载 {cfg_path}（server={server}, out={out_raw}, token={'已配置' if token else '未配置'}）")
+
+    out_dir = Path(out_raw)
+    if watch_mode and not args.once:
         last_sched_day = ""
-        policy = fetch_sync_policy(args.server, args.token)
+        policy = fetch_sync_policy(server, token)
         mode = policy["syncMode"]
-        if args.interval == 0 and mode == "manual":
+        if interval == 0 and mode == "manual":
             print("[sync] 后端当前设置为「手动同步」，退出 watch 模式（如需单次同步请传 --once）。")
             return
-        print(f"[sync] 持续监控 {args.server} -> {out_dir}（策略={mode}, 间隔={policy['syncIntervalMin']}m, 定时={policy['syncHour']:02d}:00）")
+        print(f"[sync] 持续监控 {server} -> {out_dir}（策略={mode}, 间隔={policy['syncIntervalMin']}m, 定时={policy['syncHour']:02d}:00）")
         while True:
             try:
-                if args.interval > 0:
-                    sync_once(args.server, out_dir, args.token)
-                    time.sleep(max(3, args.interval))
+                if interval > 0:
+                    sync_once(server, out_dir, token)
+                    time.sleep(max(3, interval))
                     continue
 
-                policy = fetch_sync_policy(args.server, args.token)
+                policy = fetch_sync_policy(server, token)
                 mode = policy["syncMode"]
                 if mode == "manual":
                     print("[sync] 检测到后端改为「手动同步」，暂停自动拉取（60s 后再检查）")
@@ -350,20 +495,20 @@ def main() -> None:
                     now = time.localtime()
                     day_key = f"{now.tm_year}-{now.tm_mon}-{now.tm_mday}"
                     if now.tm_hour == policy["syncHour"] and last_sched_day != day_key:
-                        sync_once(args.server, out_dir, args.token)
+                        sync_once(server, out_dir, token)
                         last_sched_day = day_key
                     time.sleep(30)
                 elif mode == "realtime":
-                    sync_once(args.server, out_dir, args.token)
+                    sync_once(server, out_dir, token)
                     time.sleep(8)
                 else:
-                    sync_once(args.server, out_dir, args.token)
+                    sync_once(server, out_dir, token)
                     time.sleep(max(60, policy["syncIntervalMin"] * 60))
             except Exception as exc:
                 print(f"[error] 同步失败: {exc}", file=sys.stderr)
                 time.sleep(15)
     else:
-        sync_once(args.server, out_dir, args.token)
+        sync_once(server, out_dir, token)
 
 
 if __name__ == "__main__":

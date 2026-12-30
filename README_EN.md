@@ -9,12 +9,11 @@ Open-source personal AI knowledge flow · PDF/DOCX/XLSX parsing · 0-Token local
 
 [![Release](https://img.shields.io/badge/release-<!-- FLOWNOTE_VERSION -->v2.9.1<!-- /FLOWNOTE_VERSION -->-0f766e?style=flat-square)](<!-- FLOWNOTE_REPO_URL -->https://github.com/Phoenix-deeplot/FlowNote<!-- /FLOWNOTE_REPO_URL -->/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-18181b?style=flat-square)](./LICENSE)
-[![Cloud](https://img.shields.io/badge/Official%20Cloud-zhitree.top-0284c7?style=flat-square)](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)
+[![Cloud](https://img.shields.io/badge/Official%20Site-flownote.zhitree.top-0284c7?style=flat-square)](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-6d28d9?style=flat-square)](#connect-local-ai-agents-mcp--sync)
 
-**[☁️ Try Official Cloud (No Setup)](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** ·
+**[🌐 Official Site & Download](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** ·
 **[📥 Download Android APK](<!-- FLOWNOTE_APK_URL -->https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk<!-- /FLOWNOTE_APK_URL -->)** ·
-**[🌐 Official Download Site](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->/download)** ·
 **[📊 Interactive Architecture](./docs/architecture.html)**
 
 </div>
@@ -25,7 +24,7 @@ Open-source personal AI knowledge flow · PDF/DOCX/XLSX parsing · 0-Token local
 
 AI chats vanish into disconnected threads. **FlowNote** keeps one frictionless continuous stream on your phone (text, voice, camera photos, PDF/DOCX/XLSX), distills high-value ideas locally with **zero extra LLM tokens** (TextRank + SimHash), schedules English expressions with **FSRS**, and hands structured context (including rejected options) straight to **Codex, Cursor, Claude, or DeepSeek** via **Markdown sync + MCP**.
 
-| Edition | Open-Source Self-Hosted (This Repo) | Official Cloud ([zhitree.top](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)) |
+| Edition | Open-Source Self-Hosted (This Repo) | Official Cloud ([flownote.zhitree.top](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)) |
 |---|---|---|
 | Core features (Stream, PDF/DOCX/XLSX, Vision, FSRS, MCP) | ✅ Full | ✅ Full |
 | Deployment | Self-host on Cloudflare D1 / Docker / VPS | ✅ Zero setup |
@@ -70,9 +69,12 @@ docker compose up -d --build
 
 ## Connect Local AI Agents (MCP + Sync)
 
-- **Incremental Markdown Sync** (exports `INDEX.md`, `TODO.md`, Living Docs, and `uploads/*.extracted.md` while never overwriting `local/`):
+- **1-Click `AUTH_TOKEN` Generation**: Click **"一键自动生成 AUTH_TOKEN"** in backend settings (or run `python agent/sync.py --gen-token`).
+- **Config-File Incremental Markdown Sync** (exports `INDEX.md`, `TODO.md`, Living Docs, and `uploads/*.extracted.md` while never overwriting `local/`):
+  1. Export **`sync.config.json`** from Settings (or copy **`sync.config.example.json`**, or run `python agent/sync.py --init` — `sync.config.json` is gitignored).
+  2. Double-click **`sync-pc.bat`** (auto-runs `--init` on first launch if missing), or execute:
 ```bash
-python agent/sync.py --server https://your-domain --out ./zt --watch
+python agent/sync.py --config sync.config.json
 ```
 
 - **Streamable HTTP MCP** (5 tools: `memory_search`, `asset_get`, `handoff_get`, `progress_report`, `capture`):
@@ -80,20 +82,20 @@ python agent/sync.py --server https://your-domain --out ./zt --watch
 {
   "mcpServers": {
     "flownote": {
-      "url": "https://your-domain/mcp",
+      "url": "https://flownote-api.zhitree.top/mcp",
       "headers": { "Authorization": "Bearer YOUR_AUTH_TOKEN" }
     }
   }
 }
 ```
 
-- **Stdio Bridge** for desktop clients that only support stdio MCP (`agent/mcp_bridge.py`):
+- **Stdio Bridge** (`agent/mcp_bridge.py` auto-reads the same `sync.config.json`, so no repeated URL/token flags are required):
 ```json
 {
   "mcpServers": {
     "flownote": {
       "command": "python",
-      "args": ["agent/mcp_bridge.py", "--url", "https://your-domain/mcp"]
+      "args": ["agent/mcp_bridge.py"]
     }
   }
 }

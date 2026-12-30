@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { saveSettings, setAuthToken, testSettings } from '../api';
+import {
+  downloadSyncConfigFile,
+  generateBackendAuthToken,
+  getApiBaseUrl,
+  getAuthToken,
+  saveSettings,
+  setAuthToken,
+  testSettings,
+} from '../api';
 import type { ProviderPreset, PublicSettings, VoiceLang, VoiceMode } from '../types';
 
 export function BackendConfigForm({
@@ -35,6 +43,8 @@ export function BackendConfigForm({
   const [localAuth, setLocalAuth] = useState('');
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [generatingToken, setGeneratingToken] = useState(false);
+  const [generatedToken, setGeneratedToken] = useState('');
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   useEffect(() => {
@@ -125,6 +135,39 @@ export function BackendConfigForm({
     } finally {
       setTesting(false);
     }
+  };
+
+  const handleGenerateToken = async () => {
+    setGeneratingToken(true);
+    try {
+      const res = await generateBackendAuthToken();
+      onSaved(res.settings);
+      setGeneratedToken(res.authToken);
+      setLocalAuth(res.authToken);
+      onToast('已自动生成并启用 AUTH_TOKEN（当前端已自动同步）');
+    } catch (err) {
+      onToast(`生成失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setGeneratingToken(false);
+    }
+  };
+
+  const handleCopyToken = async () => {
+    if (!generatedToken) return;
+    try {
+      await navigator.clipboard.writeText(generatedToken);
+      onToast('已复制 AUTH_TOKEN');
+    } catch {
+      onToast('复制失败，请手动选中复制');
+    }
+  };
+
+  const handleExportSyncConfig = () => {
+    downloadSyncConfigFile({
+      server: getApiBaseUrl() || origin,
+      authToken: generatedToken || getAuthToken(),
+    });
+    onToast('已导出 sync.config.json，放到 FlowNote 根目录后双击 sync-pc.bat 即可同步');
   };
 
   const handleClearKey = async (which: 'chat' | 'vision' | 'summary' | 'image' | 'asr') => {
@@ -368,6 +411,30 @@ export function BackendConfigForm({
         </label>
       </div>
 
+      <div className="settings-sub-card">
+        <div className="settings-sub-title">
+          访问令牌（AUTH_TOKEN）与电脑同步配置{' '}
+          {settings.authTokenEnabled ? <em className="saved-tag">已启用</em> : <em className="empty-tag">未设置</em>}
+        </div>
+        <div className="modal-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+          <button type="button" className="secondary-btn" disabled={generatingToken} onClick={() => void handleGenerateToken()}>
+            {generatingToken ? '生成中…' : '一键自动生成 AUTH_TOKEN'}
+          </button>
+          <button type="button" className="secondary-btn" onClick={handleExportSyncConfig}>
+            导出 sync.config.json
+          </button>
+        </div>
+        {generatedToken && (
+          <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(15,118,110,0.06)', border: '1px solid rgba(15,118,110,0.2)', fontSize: 12 }}>
+            <div style={{ marginBottom: 4, color: '#0f766e', fontWeight: 600 }}>新令牌仅展示本次，请及时保存至 App 与 sync.config.json：</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <code style={{ wordBreak: 'break-all', flex: 1 }}>{generatedToken}</code>
+              <button type="button" className="btn-ghost" onClick={() => void handleCopyToken()}>复制令牌</button>
+            </div>
+          </div>
+        )}
+      </div>
+
       {settings.authTokenEnabled && (
         <label className="field">
           <span>前端访问 Token</span>
@@ -392,8 +459,8 @@ export function BackendConfigForm({
       </div>
 
       <div className="snippet-box">
-        <div className="snippet-title">MCP 与本地 Markdown 同步命令</div>
-        <pre>{`[mcp_servers.flownote]\nurl = "${origin}/mcp"\n\npython agent/sync.py --server ${origin} --out e:/AI-Notes/zt --watch`}</pre>
+        <div className="snippet-title">MCP 与电脑同步（推荐 sync.config.json）</div>
+        <pre>{`# 1) 导出上方 sync.config.json 到 FlowNote 根目录，双击 sync-pc.bat 即可同步\n# 2) 或运行引导向导：python agent/sync.py --init\n# 3) stdio MCP（自动读取同一份 sync.config.json，无需重复填 Token）:\npython agent/mcp_bridge.py`}</pre>
       </div>
     </div>
   );

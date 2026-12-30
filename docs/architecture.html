@@ -2300,20 +2300,20 @@ cd apps/web &amp;&amp; npx cap open ios</pre>
         <div class="deploy-card" style="--d-color: var(--violet);">
           <h3><span>💻 电脑端 DeepSeek / Codex / MCP 接入</span><span class="chip chip-violet">双向闭环</span></h3>
           <p><strong>单向读文件</strong>运行 <code>sync-pc.bat</code> 自动投影 <code>INDEX.md</code>、<code>TODO.md</code>、卡片与 <code>uploads/*.extracted.md</code>；<strong>双向任务回流</strong>直连 <code>/mcp</code>（HTTP 或 stdio 桥接）。</p>
-          <pre class="cmd-pre"># 1. 启动本地文件夹同步（遵循 App 同步频率）
-sync-pc.bat https://你的后端域名 e:\AI-Notes\zt 可选TOKEN
+          <pre class="cmd-pre"># 1. 生成 AUTH_TOKEN 并导出/引导生成 sync.config.json
+python agent/sync.py --init      # 或后端点「一键生成」并导出
+sync-pc.bat                      # 自动读取 sync.config.json 同步
 
 # 2. HTTP MCP 配置（Cursor / Cherry Studio / Claude）
 { "mcpServers": { "flownote": {
-  "url": "https://你的后端域名/mcp",
+  "url": "https://flownote-api.zhitree.top/mcp",
   "headers": { "Authorization": "Bearer 你的AUTH_TOKEN" }
 }}}
 
-# 3. 仅支持 stdio 的客户端（零依赖桥接器）
+# 3. 仅支持 stdio 的客户端（自动读取同一份 sync.config.json）
 { "mcpServers": { "flownote": {
   "command": "python",
-  "args": ["e:\\AI-Notes\\zhitree\\agent\\mcp_bridge.py",
-           "--url", "https://你的后端域名/mcp"]
+  "args": ["e:\\AI-Notes\\zhitree\\agent\\mcp_bridge.py"]
 }}}</pre>
         </div>
       </div>
@@ -3136,7 +3136,7 @@ sync-pc.bat https://你的后端域名 e:\AI-Notes\zt 可选TOKEN
               '</div>' +
             '</div>';
         } else {
-          var logText = '// Endpoint: POST https://zhitree.top/mcp (Streamable HTTP)\n\n' +
+          var logText = '// Endpoint: POST https://flownote-api.zhitree.top/mcp (Streamable HTTP)\n\n' +
             state.mcpLogs.map(function (l) {
               return '[' + l.time + '] ' + l.tool + '\n  REQ → ' + l.req + '\n  RES ← ' + l.res;
             }).join('\n\n');

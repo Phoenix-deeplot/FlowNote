@@ -103,20 +103,33 @@
 
 电脑端 AI 工具（DeepSeek 桌面端、Codex、Cursor、Claude、Cherry Studio 等）可通过**两种通路**调用 FlowNote 同步下来的文件与任务，推荐同时开启。
 
-### 方式一：本地同步文件夹（所有能读本地文件的 AI 通用）
+### 方式一：配置文件驱动本地同步（推荐，免命令行参数）
 
-双击运行根目录 **[sync-pc.bat](./sync-pc.bat)**，或命令行执行（纯 Python 3 标准库，零外部依赖，自动遵循 App「偏好」里的同步频率）：
+纯 Python 3 标准库，零外部依赖，自动遵循 App「偏好」里的同步频率，且 `sync.config.json` 已加入 `.gitignore` 防止误提交令牌：
 
-```powershell
-# 持续同步（默认连 http://127.0.0.1:3080 -> e:\AI-Notes\zt）
-python agent\sync.py --server https://你的后端域名 --out e:\AI-Notes\zt --watch
+1. **生成 `AUTH_TOKEN`**：在后台/偏好页点 **「一键自动生成 AUTH_TOKEN」**（前端自动保存不会自锁），或运行：
+   ```powershell
+   python agent\sync.py --gen-token
+   ```
+2. **创建 `sync.config.json`**（三选一）：
+   - 在 App/网页「偏好」点击 **「导出 sync.config.json」**，放到 FlowNote 根目录；
+   - 复制 [sync.config.example.json](./sync.config.example.json) 为 `sync.config.json` 填入 `server` / `outDir` / `authToken`；
+   - 直接双击 **[sync-pc.bat](./sync-pc.bat)**（未检测到配置时会自动启动 10 秒中文向导 `python agent\sync.py --init`）。
+3. **启动与开机自启**：
+   ```powershell
+   # 双击 sync-pc.bat（自动读 sync.config.json），或命令行：
+   python agent\sync.py --config sync.config.json
 
-# 若后端配置了 AUTH_TOKEN：
-sync-pc.bat https://你的后端域名 e:\AI-Notes\zt 你的AUTH_TOKEN
+   # 单次同步验证
+   python agent\sync.py --config sync.config.json --once
 
-# 单次快速拉取
-python agent\sync.py --server https://你的后端域名 --out e:\AI-Notes\zt --once
-```
+   # Windows 无黑窗任务计划（每 5 分钟静默同步，不含明文 Token）
+   $action = New-ScheduledTaskAction -Execute "pythonw.exe" -Argument "e:\AI-Notes\zhitree\agent\sync.py --config e:\AI-Notes\zhitree\sync.config.json --once"
+   $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)
+   Register-ScheduledTask -TaskName "FlowNote-PC-Sync" -Action $action -Trigger $trigger -Force
+   ```
+
+> 参数优先级：命令行参数 > 环境变量（`FLOWNOTE_SERVER` / `FLOWNOTE_OUT_DIR` / `FLOWNOTE_AUTH_TOKEN`）> `sync.config.json` > 默认值。
 
 同步后的目录结构：
 
@@ -165,7 +178,7 @@ url = "https://你的后端域名/mcp"
 # 若后端设置了 AUTH_TOKEN，可附加 bearer_token_env_var 或改用下方 stdio 桥接器
 ```
 
-#### 3. 仅支持 `stdio` MCP 的客户端（使用零依赖桥接器 [agent/mcp_bridge.py](./agent/mcp_bridge.py)）
+#### 3. 仅支持 `stdio` MCP 的客户端（[agent/mcp_bridge.py](./agent/mcp_bridge.py) 自动读取 `sync.config.json`）
 
 ```json
 {
@@ -173,16 +186,13 @@ url = "https://你的后端域名/mcp"
     "flownote": {
       "command": "python",
       "args": [
-        "e:\\AI-Notes\\zhitree\\agent\\mcp_bridge.py",
-        "--url",
-        "https://你的后端域名/mcp",
-        "--token",
-        "你的AUTH_TOKEN（未设可删除 --token 两项）"
+        "e:\\AI-Notes\\zhitree\\agent\\mcp_bridge.py"
       ]
     }
   }
 }
 ```
+*(若想手动指定不同配置，也可追加 `"--config", "路径"` 或 `"--url", "...", "--token", "..."`。)*
 
 #### 5 个内置双向 MCP 工具
 

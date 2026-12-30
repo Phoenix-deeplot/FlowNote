@@ -17,7 +17,7 @@ function parseArgs(argv) {
   const opts = {
     version: '',
     repo: process.env.GITHUB_REPOSITORY || 'Phoenix-deeplot/FlowNote',
-    cloudUrl: process.env.CLOUD_SITE_URL || 'https://zhitree.top',
+    cloudUrl: process.env.CLOUD_SITE_URL || 'https://flownote.zhitree.top',
     dryRun: false,
   };
   for (let i = 0; i < argv.length; i++) {

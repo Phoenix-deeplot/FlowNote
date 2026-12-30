@@ -9,12 +9,11 @@
 
 [![Version](https://img.shields.io/badge/release-<!-- FLOWNOTE_VERSION -->v2.9.1<!-- /FLOWNOTE_VERSION -->-0f766e?style=flat-square)](<!-- FLOWNOTE_REPO_URL -->https://github.com/Phoenix-deeplot/FlowNote<!-- /FLOWNOTE_REPO_URL -->/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-18181b?style=flat-square)](./LICENSE)
-[![Cloud](https://img.shields.io/badge/Cloud-zhitree.top-0284c7?style=flat-square)](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)
+[![Cloud](https://img.shields.io/badge/Cloud-flownote.zhitree.top-0284c7?style=flat-square)](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-6d28d9?style=flat-square)](#四电脑端同步与本地-deepseek--ai-agent-接入双向闭环)
 
-**[☁️ 立即体验官方云端版（免部署）](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** ·
+**[🌐 官方官网与下载](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** ·
 **[📥 下载 Android APK](<!-- FLOWNOTE_APK_URL -->https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk<!-- /FLOWNOTE_APK_URL -->)** ·
-**[🌐 官网下载页](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->/download)** ·
 **[📊 互动架构 Demo](./docs/architecture.html)**
 
 </div>
@@ -23,9 +22,9 @@
 
 ## 开源单人版 vs 官方云端版
 
-本仓库完整开源 **FlowNote 单人核心**（Apache-2.0），极客可 3 分钟免费自建；如果你不想折腾服务器与多套模型 API Key，可以直接使用 **[官方云端托管版（zhitree.top）](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)**：
+本仓库完整开源 **FlowNote 单人核心**（Apache-2.0），极客可 3 分钟免费自建；如果你不想折腾服务器与多套模型 API Key，可以访问 **[flownote.zhitree.top](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** 下载客户端：
 
-| 对比维度 | 开源单人版（本仓库） | 官方云端版（[zhitree.top](<!-- FLOWNOTE_CLOUD_URL -->https://zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)） |
+| 对比维度 | 开源单人版（本仓库） | 官方云端版（[flownote.zhitree.top](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)） |
 |---|---|---|
 | 核心功能（单流 / PDF / 识图 / FSRS / MCP） | ✅ 完整开放 | ✅ 完整开放 |
 | 部署与维护 | 自备 Cloudflare D1 / Docker / VPS | ✅ 零部署，打开即用 |
@@ -79,6 +78,7 @@ e:/AI-Notes/zhitree/
 ├── api/index.ts             # Vercel Serverless 入口
 ├── migrations/0001_init.sql # Cloudflare D1 初始化迁移（含 upload_texts）
 ├── agent/                   # 电脑端 Python 零依赖工具集（sync.py / mcp_bridge.py / asr_local.py）
+├── sync.config.example.json # 电脑端同步配置模板（复制为 sync.config.json，已 gitignore）
 └── wrangler.jsonc · vercel.json · Dockerfile · docker-compose.yml · .env.example
 ```
 
@@ -93,7 +93,8 @@ e:/AI-Notes/zhitree/
 - 主应用：`http://localhost:3080`
 - 互动架构演示页：`http://localhost:3080/architecture`
 
-### 2. Cloudflare Workers + D1（⭐ 推荐：免费持久化 + 自动 HTTPS）
+### 2. Cloudflare Workers + D1（⭐ 推荐：免费持久化 + 自动 HTTPS + 三域隔离）
+默认支持 **api-only 纯接口模式** 与 **站长/用户双面隔离**（可选配置 `ADMIN_HOST`、`ADMIN_EMAILS` 与 Cloudflare Zero Trust Access 邮箱白名单；未来开放多用户时设 `LOCK_MODEL_SETTINGS=true` 即可锁住全局模型 Key）：
 ```powershell
 npx wrangler login
 npx wrangler d1 create zhitree-db
@@ -101,9 +102,9 @@ npx wrangler d1 create zhitree-db
 npx wrangler secret put OPENAI_BASE_URL
 npx wrangler secret put OPENAI_API_KEY
 npx wrangler secret put OPENAI_MODEL
-npx wrangler secret put AUTH_TOKEN   # 公网建议配置
+npx wrangler secret put AUTH_TOKEN   # 可用 python agent/sync.py --gen-token 自动生成
 ```
-然后双击 **[deploy-cloudflare.bat](./deploy-cloudflare.bat)**（迁移脚本已包含 `upload_texts` 表）。
+然后双击 **[deploy-cloudflare.bat](./deploy-cloudflare.bat)**（迁移脚本已包含 `upload_texts` 表）。不想在本地跑 CLI 的话，也可以在自己的私有部署仓库用 GitHub Actions 拉取本仓库部署，详见 **[DEPLOY_AND_TEST.md](./DEPLOY_AND_TEST.md)**。
 
 ### 3. 自有 VPS Docker / Vercel 预览
 - **Docker 自托管**：复制 `.env.example` 为 `.env` → `docker compose up -d --build`（数据持久在 `./data`）。
@@ -115,12 +116,26 @@ npx wrangler secret put AUTH_TOKEN   # 公网建议配置
 
 ## 四、电脑端同步与本地 DeepSeek / AI Agent 接入（双向闭环）
 
-### 方式一：本地 Markdown 同步文件夹（含 `TODO.md` / `INDEX.md` / 提取文本）
-双击 **[sync-pc.bat](./sync-pc.bat)** 或运行：
-```powershell
-python agent/sync.py --server https://你的域名 --out e:/AI-Notes/zt --watch
-```
-增量同步卡片（含个人笔记与被否决方案）、**`TODO.md`**、**`INDEX.md`**、独立附件 **`uploads/`** 及 PDF/DOCX/XLSX 提取文本 **`uploads/*.extracted.md`**，绝不覆盖 `local/` 手写目录。支持直连 **Codex / Cursor / Antigravity / Cherry Studio（DeepSeek API） / AnythingLLM / Obsidian**。
+### 方式一：配置文件驱动本地同步（推荐，零命令行参数）
+
+只需 3 步，以后双击即可自动同步：
+
+1. **一键生成 `AUTH_TOKEN`**：
+   - 在后台/偏好页面点击 **「一键自动生成 AUTH_TOKEN」**（前端会自动同步保存，不会把自己锁在门外）；
+   - 或在终端运行：`python agent/sync.py --gen-token`（生成 `fn_...` 51 位强随机令牌）。
+2. **准备 `sync.config.json`**（已加入 `.gitignore`，不会误提交 Git）：
+   - **最省事**：在 App/网页「偏好」点击 **「导出 sync.config.json」**，放到 FlowNote 根目录；
+   - **或者**复制 **[sync.config.example.json](./sync.config.example.json)** 改名为 `sync.config.json`，填入 `server`、`outDir`、`authToken`；
+   - **或者**直接双击 **[sync-pc.bat](./sync-pc.bat)**，首次缺失配置时会自动弹出 10 秒中文向导（输入 `gen` 可直接生成令牌）。
+3. **双击 [sync-pc.bat](./sync-pc.bat) 开始同步**：
+   - 自动读取 `sync.config.json`（优先级：命令行参数 > 环境变量 > `sync.config.json` > 默认值）；
+   - 增量投影卡片（含个人笔记与被否决方案）、**`TODO.md`**、**`INDEX.md`**、独立附件 **`uploads/`** 及 PDF/DOCX/XLSX 提取文本 **`uploads/*.extracted.md`**，绝不覆盖 `local/` 手写目录。
+   - **Windows 无黑窗开机自启（任务计划每 5 分钟静默同步，命令行不含明文 Token）**：
+     ```powershell
+     $action = New-ScheduledTaskAction -Execute "pythonw.exe" -Argument "e:\AI-Notes\zhitree\agent\sync.py --config e:\AI-Notes\zhitree\sync.config.json --once"
+     $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)
+     Register-ScheduledTask -TaskName "FlowNote-PC-Sync" -Action $action -Trigger $trigger -Force
+     ```
 
 ### 方式二：MCP 协议双向直连（HTTP + stdio 双模式）
 - **Streamable HTTP MCP**（Cursor / Cherry Studio / Claude）：
@@ -128,7 +143,7 @@ python agent/sync.py --server https://你的域名 --out e:/AI-Notes/zt --watch
 {
   "mcpServers": {
     "flownote": {
-      "url": "https://你的域名/mcp",
+      "url": "https://flownote-api.zhitree.top/mcp",
       "headers": { "Authorization": "Bearer 你的AUTH_TOKEN（未设可省略）" }
     }
   }
@@ -137,15 +152,15 @@ python agent/sync.py --server https://你的域名 --out e:/AI-Notes/zt --watch
 - **Codex（`~/.codex/config.toml`）**：
 ```toml
 [mcp_servers.flownote]
-url = "https://你的域名/mcp"
+url = "https://flownote-api.zhitree.top/mcp"
 ```
-- **仅支持 `stdio` 的客户端**（零依赖桥接器 **[agent/mcp_bridge.py](./agent/mcp_bridge.py)**）：
+- **仅支持 `stdio` 的客户端**（零依赖桥接器 **[agent/mcp_bridge.py](./agent/mcp_bridge.py)** 会**自动读取同一份 `sync.config.json`**，无需重复填 URL 和 Token）：
 ```json
 {
   "mcpServers": {
     "flownote": {
       "command": "python",
-      "args": ["e:\\AI-Notes\\zhitree\\agent\\mcp_bridge.py", "--url", "https://你的域名/mcp"]
+      "args": ["e:\\AI-Notes\\zhitree\\agent\\mcp_bridge.py"]
     }
   }
 }
@@ -166,7 +181,7 @@ url = "https://你的域名/mcp"
   ```
   自动执行 `scripts/sync-release-docs.mjs` 同步更新 `README.md`、`README_EN.md`、`CHANGELOG.md`、`docs/architecture.html`、`package.json` 与 `build.gradle`，自动提交回 `main` 并附带 `FlowNote-vX.Y.Z.apk` 与 `SHA256SUMS.txt` 发布 Release。
 - **`pages.yml`**：自动把 `docs/`（架构文档与互动 Demo）部署到 GitHub Pages。
-  > 下载落地页与 SEO 文件（`index.html`、`robots.txt`、`sitemap.xml`）独立存放在闭源建站目录 `zhitree-site/`，用于部署到 Vercel（`zhitree.top`）。
+  > 下载落地页与 SEO 文件（`index.html`、`robots.txt`、`sitemap.xml`）独立存放在闭源建站仓库 `zhitree-site/`，用于部署到 Vercel（`flownote.zhitree.top`）。
 
 ---
 

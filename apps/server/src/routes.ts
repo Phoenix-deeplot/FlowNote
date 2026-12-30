@@ -131,6 +131,12 @@ const settingsPatchSchema = z.object({
   clearAuthToken: z.boolean().optional(),
 });
 
+function generateSecureToken(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return 'fn_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 function escapeHtml(raw: string): string {
   return String(raw || '')
     .replace(/&/g, '&amp;')
@@ -462,6 +468,17 @@ export function createApiApp(
   api.post('/v1/settings/test', async (c) => {
     const driver = await getDriver(c);
     return c.json(await testProviderConnection(driver, envOf(c)));
+  });
+
+  api.post('/v1/settings/generate-token', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    if (isModelSettingsLocked(env)) {
+      return c.json({ error: '多用户模式下全局令牌已锁定，请使用管理员后台或个人令牌' }, 403);
+    }
+    const authToken = generateSecureToken();
+    const settings = await updateSettings(driver, { authToken }, env);
+    return c.json({ ok: true, authToken, settings });
   });
 
   /* ---------------- Independent Uploads & Files ---------------- */
@@ -1578,6 +1595,18 @@ export function createApiApp(
     return c.json(await testProviderConnection(driver, env));
   });
 
+  api.post('/admin/v1/auth-token/generate', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const s = await getSettings(driver, env);
+    if (!isAdminRequestAuthorized(c, s.authToken)) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+    const authToken = generateSecureToken();
+    const settings = await updateSettings(driver, { authToken }, env);
+    return c.json({ ok: true, authToken, settings });
+  });
+
   api.get('/admin', async (c) => {
     const driver = await getDriver(c);
     const env = envOf(c);
@@ -1643,7 +1672,10 @@ export function createApiApp(
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
       <h2 style="margin:0;">全局模型池状态</h2>
-      <button class="btn" id="testBtn" type="button">测试模型连通性</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="genTokBtn" type="button">一键生成 AUTH_TOKEN</button>
+        <button class="btn" id="testBtn" type="button">测试模型连通性</button>
+      </div>
     </div>
     <div id="modelRows"><div class="muted">加载中…</div></div>
     <div id="testOut"></div>
@@ -1688,6 +1720,22 @@ async function load() {
     document.getElementById('modelRows').innerHTML = '<div class="muted">加载失败：' + String(e) + '</div>';
   }
 }
+document.getElementById('genTokBtn').addEventListener('click', async () => {
+  const out = document.getElementById('testOut');
+  out.textContent = '正在生成并写入 AUTH_TOKEN…';
+  try {
+    const r = await fetch('/admin/v1/auth-token/generate', { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok || !d.authToken) {
+      out.textContent = '生成失败：' + (d.error || r.status);
+      return;
+    }
+    out.textContent = '已生成并立即生效（请立刻保存到 App「偏好」与电脑 sync.config.json）：\\n\\n' + d.authToken;
+    load();
+  } catch (e) {
+    out.textContent = '生成失败：' + String(e);
+  }
+});
 document.getElementById('testBtn').addEventListener('click', async () => {
   const out = document.getElementById('testOut');
   out.textContent = '正在测试模型连通性…';

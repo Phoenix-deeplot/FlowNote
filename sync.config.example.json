@@ -1,0 +1,7 @@
+{
+  "server": "https://flownote-api.zhitree.top",
+  "outDir": "e:/AI-Notes/zt",
+  "authToken": "",
+  "mode": "watch",
+  "intervalSec": 0
+}

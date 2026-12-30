@@ -103,6 +103,54 @@ export function setAuthToken(token: string): void {
   }
 }
 
+export async function generateBackendAuthToken(): Promise<{
+  ok: boolean;
+  authToken: string;
+  settings: PublicSettings;
+}> {
+  const res = await apiFetch<{ ok: boolean; authToken: string; settings: PublicSettings }>(
+    '/v1/settings/generate-token',
+    { method: 'POST' }
+  );
+  if (res.authToken) setAuthToken(res.authToken);
+  return res;
+}
+
+export function buildSyncConfigText(opts?: {
+  server?: string;
+  outDir?: string;
+  authToken?: string;
+  mode?: 'watch' | 'once';
+}): string {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://flownote-api.zhitree.top';
+  const cfg = {
+    server: normalizeServerUrl(opts?.server ?? (getApiBaseUrl() || origin)) || origin,
+    outDir: (opts?.outDir || 'e:/AI-Notes/zt').trim(),
+    authToken: (opts?.authToken ?? getAuthToken()).trim(),
+    mode: opts?.mode || 'watch',
+    intervalSec: 0,
+  };
+  return JSON.stringify(cfg, null, 2) + '\n';
+}
+
+export function downloadSyncConfigFile(opts?: {
+  server?: string;
+  outDir?: string;
+  authToken?: string;
+  mode?: 'watch' | 'once';
+}): void {
+  const content = buildSyncConfigText(opts);
+  const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'sync.config.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAuthToken();
   const headers = new Headers(init?.headers || {});
