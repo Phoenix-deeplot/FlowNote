@@ -7,14 +7,14 @@
 
 **简体中文** | [English](./README_EN.md)
 
-[![Version](https://img.shields.io/badge/release-<!-- FLOWNOTE_VERSION -->v2.9.1<!-- /FLOWNOTE_VERSION -->-0f766e?style=flat-square)](<!-- FLOWNOTE_REPO_URL -->https://github.com/Phoenix-deeplot/FlowNote<!-- /FLOWNOTE_REPO_URL -->/releases/latest)
+[![Version](https://img.shields.io/badge/release-v2.9.1-0f766e?style=flat-square)](https://github.com/Phoenix-deeplot/FlowNote/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-18181b?style=flat-square)](./LICENSE)
-[![Cloud](https://img.shields.io/badge/Cloud-flownote.zhitree.top-0284c7?style=flat-square)](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)
+[![Cloud](https://img.shields.io/badge/Cloud-flownote.zhitree.top-0284c7?style=flat-square)](https://flownote.zhitree.top)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-6d28d9?style=flat-square)](#四电脑端同步与本地-deepseek--ai-agent-接入双向闭环)
 
-**[🌐 官方官网与下载](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** ·
-**[📥 下载 Android APK](<!-- FLOWNOTE_APK_URL -->https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk<!-- /FLOWNOTE_APK_URL -->)** ·
-**[📊 互动架构 Demo](./docs/architecture.html)**
+**[🌐 官方官网与下载](https://flownote.zhitree.top)** ·
+**[📥 下载 Android APK](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk)** ·
+**[📊 互动架构 Demo](https://phoenix-deeplot.github.io/FlowNote/architecture.html)**
 
 </div>
 
@@ -22,15 +22,25 @@
 
 ## 开源单人版 vs 官方云端版
 
-本仓库完整开源 **FlowNote 单人核心**（Apache-2.0），极客可 3 分钟免费自建；如果你不想折腾服务器与多套模型 API Key，可以访问 **[flownote.zhitree.top](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** 下载客户端：
+本仓库完整开源 **FlowNote 单人核心**（Apache-2.0），极客可 3 分钟免费自建；如果你不想折腾服务器与多套模型 API Key，可以访问 **[flownote.zhitree.top](https://flownote.zhitree.top)** 下载客户端：
 
-| 对比维度 | 开源单人版（本仓库） | 官方云端版（[flownote.zhitree.top](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)） |
+| 对比维度 | 开源单人版（本仓库） | 官方云端版（[flownote.zhitree.top](https://flownote.zhitree.top)） |
 |---|---|---|
 | 核心功能（单流 / PDF / 识图 / FSRS / MCP） | ✅ 完整开放 | ✅ 完整开放 |
 | 部署与维护 | 自备 Cloudflare D1 / Docker / VPS | ✅ 零部署，打开即用 |
 | 模型密钥配置 | 自备 DeepSeek / 视觉 / 导图 / 语音 Key | ✅ 内置多模型池，免配 Key |
 | 多账号隔离与对象存储 | 单人（SQLite / D1） | ✅ 多租户隔离 + 云端对象存储 |
 | 数据主权与导出 | 本地 Markdown + SQLite | ✅ 支持随时导出 Markdown |
+
+---
+
+## 界面与工作流一览
+
+> 在线体验交互 Demo：**[flownote.zhitree.top/#preview](https://flownote.zhitree.top/#preview)** · 完整互动架构页：**[architecture.html](https://phoenix-deeplot.github.io/FlowNote/architecture.html)**
+
+![流记 FlowNote 移动端三联界面示意图：单一记录流、0-Token 卡片沉淀与英语词卡 FSRS 复习](./docs/assets/preview-mobile-flow.png)
+
+![流记 FlowNote 跨端同步与 DeepSeek / Codex MCP 双向闭环示意图](./docs/assets/preview-desktop-mcp.png)
 
 ---
 
@@ -51,7 +61,7 @@
 e:/AI-Notes/zhitree/
 ├── apps/
 │   ├── server/src/          # 后端服务（Hono + SQLite / D1）
-│   │   ├── routes.ts        #   REST API + /v1/* + /mcp + /share/*
+│   │   ├── routes.ts        #   REST API + /v1/* + /admin/v1/* + /mcp + /share/* + 生成 AUTH_TOKEN
 │   │   ├── db.ts            #   SQL 抽象 + Schema + upload_texts 缓存
 │   │   ├── docParser.ts     #   零依赖 DOCX / XLSX 解析器（纯 Web API）
 │   │   ├── llm.ts           #   对话 / 识图 / 导图精炼 / 生图 / ASR
@@ -59,10 +69,10 @@ e:/AI-Notes/zhitree/
 │   │   ├── pipeline.ts      #   10轮热窗口 + 重点穿透 + 按需成卡
 │   │   ├── mcp.ts           #   5 工具 Streamable HTTP MCP Server
 │   │   ├── fsrs.ts          #   晚间英语 FSRS 间隔复习调度
-│   │   ├── settings.ts      #   后端集中密钥与环境变量覆盖
+│   │   ├── settings.ts      #   后端集中密钥 + 环境变量覆盖 + LOCK_MODEL_SETTINGS
 │   │   ├── sse.ts           #   实时事件推送总线
 │   │   ├── d1-driver.ts     #   Cloudflare D1 驱动适配器
-│   │   ├── worker.ts        #   Cloudflare Workers 入口（0 node:）
+│   │   ├── worker.ts        #   Cloudflare Workers 入口（0 node: · api-only + ADMIN_HOST 隔离）
 │   │   ├── node-driver.ts   #   Node 24 node:sqlite 驱动
 │   │   └── index.ts         #   本地 / Docker 启动入口（加载 .env）
 │   └── web/                 # 前端 React + Vite + Capacitor 原生壳
@@ -79,10 +89,29 @@ e:/AI-Notes/zhitree/
 ├── migrations/0001_init.sql # Cloudflare D1 初始化迁移（含 upload_texts）
 ├── agent/                   # 电脑端 Python 零依赖工具集（sync.py / mcp_bridge.py / asr_local.py）
 ├── sync.config.example.json # 电脑端同步配置模板（复制为 sync.config.json，已 gitignore）
+├── start.bat · dev.bat · sync-pc.bat · stop-sync.bat · deploy-cloudflare.bat · deploy-vercel.bat · build-android-apk.bat
 └── wrangler.jsonc · vercel.json · Dockerfile · docker-compose.yml · .env.example
 ```
 
 - **后端共享层严格 0 `node:` 导入**：除 `index.ts`、`node-driver.ts`、`api/index.ts` 外，其余 12 个核心模块仅依赖标准 Web API，一套代码同时跑在 **Node 24 / Cloudflare Workers + D1 / Vercel / Docker**。
+
+### 常用脚本与配置文件速查
+
+| 文件 | 作用与用法 |
+|---|---|
+| `start.bat` | Windows 一键启动：自动安装依赖、构建前端并启动 `http://localhost:3080` |
+| `dev.bat` | 开发模式：同时启动后端热重载与 Vite 前端开发服务器 |
+| `sync-pc.bat` | 电脑端后台静默同步：首次自动启动 10 秒中文配置向导；启动后先校验首轮同步，再拉起无窗口 `pythonw` 后台常驻并**自动关闭窗口**（日志写 `sync.log`） |
+| `stop-sync.bat` | 一键停止 `sync-pc.bat` 启动的后台同步进程并清理 `sync.pid` |
+| `sync.config.example.json` | 同步配置模板（字段：`server` / `outDir` / `authToken` / `mode` / `intervalSec`）；复制为 `sync.config.json`（已 gitignore） |
+| `agent/sync.py` | 零依赖增量同步核心：支持 `--init` 向导、`--gen-token` 生成令牌、`--config`、`--watch`、`--once` |
+| `agent/mcp_bridge.py` | 零依赖 `stdio ↔ HTTP` MCP 桥接器；默认自动读取 `sync.config.json`，无需重复填 URL 与 Token |
+| `agent/asr_local.py` | 可选免费本地离线语音转写服务（Sherpa-ONNX / SenseVoice） |
+| `deploy-cloudflare.bat` & `wrangler.jsonc` | Cloudflare Workers + D1 一键部署（默认 `WEB_UI_MODE=api-only`，可配 `ADMIN_HOST` / `LOCK_MODEL_SETTINGS`） |
+| `deploy-vercel.bat` & `vercel.json` | Vercel 快速预览部署（`/tmp` 临时 SQLite，适合临时演示） |
+| `build-android-apk.bat` | 本地构建 Android Debug APK（可传后端域名直接内置进安装包） |
+| `scripts/sync-release-docs.mjs` | 发版自动同步脚本：更新版本号、`README.md`、`README_EN.md`、`CHANGELOG.md`、`build.gradle` 与 `docs/architecture.html` |
+| `.env.example` | 后端环境变量模板（复制为 `.env`，已 gitignore） |
 
 ---
 

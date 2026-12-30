@@ -4,6 +4,9 @@
 !.env.example
 sync.config.json
 sync.config.local.json
+sync.pid
+sync.log
+.history/
 
 # Local SQLite database & user uploads (anchor to repo root so apps/web/src/data/ is tracked!)
 /data/

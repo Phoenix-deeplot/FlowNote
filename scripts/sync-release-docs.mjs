@@ -95,11 +95,20 @@ updateFile('apps/web/android/app/build.gradle', (raw) => {
   return { next, hits: next !== raw ? 1 : 0 };
 });
 
-// 3. README.md & README_EN.md (open-source repo docs only contain architecture showcase)
+// 3. README.md & README_EN.md (clean URL & badge regex updates — never put HTML comments inside URLs!)
 for (const docPath of ['README.md', 'README_EN.md']) {
   updateFile(docPath, (raw) => {
     let cur = raw;
     let hits = 0;
+
+    const badgeRe = /(shields\.io\/badge\/(?:release|Release)-)v[0-9]+\.[0-9]+\.[0-9]+([-\w.]*)(-)/g;
+    const nextBadge = cur.replace(badgeRe, `$1${tag}$3`);
+    if (nextBadge !== cur) { hits++; cur = nextBadge; }
+
+    const apkRe = /https:\/\/github\.com\/[^/\s)]+\/[^/\s)]+\/releases\/download\/v[^/\s)]+\/FlowNote-v[^/\s)]+\.apk/g;
+    const nextApk = cur.replace(apkRe, apkUrl);
+    if (nextApk !== cur) { hits++; cur = nextApk; }
+
     for (const [k, v] of [
       ['FLOWNOTE_VERSION', tag],
       ['FLOWNOTE_DATE', date],

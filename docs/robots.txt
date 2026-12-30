@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://phoenix-deeplot.github.io/FlowNote/sitemap.xml

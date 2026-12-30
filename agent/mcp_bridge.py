@@ -35,8 +35,12 @@ def write_json(obj: dict) -> None:
     sys.stdout.flush()
 
 
+USER_AGENT = "FlowNote-MCP-Bridge/2.9.1 (compatible; DesktopAgent)"
+
+
 def forward_request(url: str, token: str, raw_line: str) -> str | None:
     req = urllib.request.Request(url, data=raw_line.encode("utf-8"), method="POST")
+    req.add_header("User-Agent", USER_AGENT)
     req.add_header("Content-Type", "application/json")
     req.add_header("Accept", "application/json")
     if token:

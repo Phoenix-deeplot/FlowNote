@@ -4,6 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>流记 · FlowNote — 产品使用 · 前后端架构 · 实时联动 Demo</title>
+  <meta name="description" content="流记（FlowNote）完整前后端架构与互动 Demo：单一记录流、PDF/Word/Excel 解析、0-Token TextRank+SimHash 成卡、英语词卡 FSRS 复习、Cloudflare Workers + D1 三域隔离与 MCP 双向闭环。" />
+  <meta name="keywords" content="FlowNote,流记,系统架构,AI知识库,MCP Server,Cloudflare Workers,D1,DeepSeek,Codex,FSRS,开源" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://phoenix-deeplot.github.io/FlowNote/architecture.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="流记 · FlowNote" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="流记 · FlowNote — 前后端架构与互动 Demo" />
+  <meta property="og:description" content="一图看懂流记（FlowNote）的 0-Token 成卡、办公文档解析、英语 FSRS 调度、Cloudflare 三域隔离与 PC MCP 双向闭环。" />
+  <meta property="og:url" content="https://phoenix-deeplot.github.io/FlowNote/architecture.html" />
+  <meta property="og:image" content="https://phoenix-deeplot.github.io/FlowNote/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="流记 · FlowNote — Architecture & Interactive Demo" />
+  <meta name="twitter:image" content="https://phoenix-deeplot.github.io/FlowNote/og-cover.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "流记 · FlowNote 产品使用与前后端架构详解",
+    "url": "https://phoenix-deeplot.github.io/FlowNote/architecture.html",
+    "image": "https://phoenix-deeplot.github.io/FlowNote/og-cover.png",
+    "inLanguage": "zh-CN",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "流记 · FlowNote",
+      "url": "https://flownote.zhitree.top/"
+    }
+  }
+  </script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -2160,7 +2191,7 @@
             <pre class="cmd-pre" style="font-size: 11.2px; line-height: 1.56;">e:/AI-Notes/zhitree/
 ├── apps/
 │   ├── server/src/          # 后端服务（Hono + SQLite / D1）
-│   │   ├── routes.ts        #   REST API + /v1/* + /mcp + /share/*
+│   │   ├── routes.ts        #   REST API + /v1/* + /admin/v1/* + /mcp + /share/* + 生成 AUTH_TOKEN
 │   │   ├── db.ts            #   SQL 抽象 + Schema + upload_texts 缓存
 │   │   ├── docParser.ts     #   零依赖 DOCX / XLSX 解析器（纯 Web API）
 │   │   ├── llm.ts           #   对话 / 识图 / 导图精炼 / 生图 / ASR
@@ -2168,10 +2199,10 @@
 │   │   ├── pipeline.ts      #   10轮热窗口 + 重点穿透 + 按需成卡
 │   │   ├── mcp.ts           #   5 工具 Streamable HTTP MCP Server
 │   │   ├── fsrs.ts          #   晚间英语 FSRS 间隔复习调度
-│   │   ├── settings.ts      #   后端集中密钥与环境变量覆盖
+│   │   ├── settings.ts      #   后端集中密钥 + 环境变量覆盖 + LOCK_MODEL_SETTINGS
 │   │   ├── sse.ts           #   实时事件推送总线
 │   │   ├── d1-driver.ts     #   Cloudflare D1 驱动适配器
-│   │   ├── worker.ts        #   Cloudflare Workers 入口（0 node:）
+│   │   ├── worker.ts        #   Cloudflare Workers 入口（0 node: · api-only + ADMIN_HOST 隔离）
 │   │   ├── node-driver.ts   #   Node 24 node:sqlite 驱动
 │   │   └── index.ts         #   本地 / Docker 启动入口（加载 .env）
 │   │
@@ -2192,14 +2223,18 @@
 │
 ├── api/index.ts             # Vercel Serverless 入口
 ├── migrations/0001_init.sql # Cloudflare D1 初始化迁移（含 upload_texts）
+├── docs/architecture.html   # GitHub Pages 互动架构文档
+├── scripts/sync-release-docs.mjs # 发版自动同步版本号 / README / CHANGELOG
+├── .github/workflows/       # ci.yml · release.yml · pages.yml
 ├── agent/                   # 电脑端 Python 零依赖工具集
-│   ├── sync.py              #   增量投影（INDEX / TODO / 卡片 / 提取文本）
-│   ├── mcp_bridge.py        #   stdio ↔ HTTP MCP 协议桥接器
+│   ├── sync.py              #   增量投影（--init 向导 / --gen-token / 自动读 sync.config.json）
+│   ├── mcp_bridge.py        #   stdio ↔ HTTP MCP 桥接器（自动读 sync.config.json）
 │   └── asr_local.py         #   可选本地离线 SenseVoice 语音服务
-├── data/zhitree.sqlite      # 本地 / Docker 持久化数据库
-├── releases/                # 预编译安装包产出
+├── data/zhitree.sqlite      # 本地 / Docker 持久化数据库（已 gitignore）
+├── releases/                # 预编译安装包产出（APK 通过 GitHub Releases 分发）
 │   └── FlowNote-v2.9-debug.apk
-├── start.bat · dev.bat · sync-pc.bat
+├── sync.config.example.json # 电脑端同步配置模板（复制为 sync.config.json，已 gitignore）
+├── start.bat · dev.bat · sync-pc.bat · stop-sync.bat
 ├── deploy-cloudflare.bat · deploy-vercel.bat · build-android-apk.bat
 └── wrangler.jsonc · vercel.json · Dockerfile · docker-compose.yml · .env.example</pre>
 
@@ -2215,13 +2250,13 @@
               </div>
 
               <div style="padding: 12px 14px; border-radius: 12px; background: var(--violet-bg); border: 1px solid #ddd6fe; font-size: 12.6px; line-height: 1.6; color: var(--ink-2);">
-                <strong style="color: var(--violet-dark); display: block; margin-bottom: 4px;">3. 电脑端工具集 · <code>agent/</code></strong>
-                纯 Python 3 标准库（零第三方包依赖）：<code>sync.py</code> 负责把云端卡片、<code>TODO.md</code>、<code>INDEX.md</code> 与 <code>uploads/*.extracted.md</code> 拉回本地目录；<code>mcp_bridge.py</code> 为只支持 <code>stdio</code> 的本地 DeepSeek 客户端桥接 <code>/mcp</code>；<code>asr_local.py</code> 可选启动免费离线语音转写。
+                <strong style="color: var(--violet-dark); display: block; margin-bottom: 4px;">3. 电脑端工具集与配置 · <code>agent/</code> &amp; <code>sync.config.json</code></strong>
+                纯 Python 3 标准库（零第三方包依赖）：<code>sync.py</code> 支持 <code>--init</code> 向导、<code>--gen-token</code> 生成令牌并自动读取 <code>sync.config.json</code>（模板 <code>sync.config.example.json</code>，已 gitignore），拉回 <code>TODO.md</code> / <code>INDEX.md</code> 与 <code>uploads/*.extracted.md</code>；<code>mcp_bridge.py</code> 自动复用同一份配置桥接 <code>/mcp</code>；<code>asr_local.py</code> 可选启动离线语音转写。
               </div>
 
               <div style="padding: 12px 14px; border-radius: 12px; background: var(--amber-bg); border: 1px solid var(--amber-soft); font-size: 12.6px; line-height: 1.6; color: var(--ink-2);">
-                <strong style="color: var(--amber-dark); display: block; margin-bottom: 4px;">4. 数据、迁移与产物 · <code>data/</code> <code>migrations/</code> <code>releases/</code></strong>
-                <code>data/zhitree.sqlite</code> 保存本地全部消息、卡片、附件与密钥配置（Docker 部署时挂载持久卷）；<code>migrations/0001_init.sql</code> 专供 Cloudflare D1 远端建表升级；<code>releases/FlowNote-v2.9-debug.apk</code> 为可直接发给测试者的 Android 安装包。完整步骤见 <code>DEPLOY_AND_TEST.md</code>。
+                <strong style="color: var(--amber-dark); display: block; margin-bottom: 4px;">4. 迁移、脚本与自动化 · <code>migrations/</code> <code>scripts/</code> <code>.github/workflows/</code></strong>
+                <code>migrations/0001_init.sql</code> 专供 Cloudflare D1 远端建表；<code>scripts/sync-release-docs.mjs</code> 发版时自动同步文档、版本号与 <code>docs/architecture.html</code>；<code>.github/workflows/</code> 含 <code>ci.yml</code>（零 <code>node:</code> / 类型 / 构建检查）、<code>release.yml</code>（自动打包 APK 发版）与 <code>pages.yml</code>（架构文档上线）。完整说明见 <code>DEPLOY_AND_TEST.md</code>。
               </div>
             </div>
           </div>

@@ -7,14 +7,14 @@ Open-source personal AI knowledge flow · PDF/DOCX/XLSX parsing · 0-Token local
 
 [简体中文](./README.md) | **English**
 
-[![Release](https://img.shields.io/badge/release-<!-- FLOWNOTE_VERSION -->v2.9.1<!-- /FLOWNOTE_VERSION -->-0f766e?style=flat-square)](<!-- FLOWNOTE_REPO_URL -->https://github.com/Phoenix-deeplot/FlowNote<!-- /FLOWNOTE_REPO_URL -->/releases/latest)
+[![Release](https://img.shields.io/badge/release-v2.9.1-0f766e?style=flat-square)](https://github.com/Phoenix-deeplot/FlowNote/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-18181b?style=flat-square)](./LICENSE)
-[![Cloud](https://img.shields.io/badge/Official%20Site-flownote.zhitree.top-0284c7?style=flat-square)](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)
+[![Cloud](https://img.shields.io/badge/Official%20Site-flownote.zhitree.top-0284c7?style=flat-square)](https://flownote.zhitree.top)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-6d28d9?style=flat-square)](#connect-local-ai-agents-mcp--sync)
 
-**[🌐 Official Site & Download](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)** ·
-**[📥 Download Android APK](<!-- FLOWNOTE_APK_URL -->https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk<!-- /FLOWNOTE_APK_URL -->)** ·
-**[📊 Interactive Architecture](./docs/architecture.html)**
+**[🌐 Official Site & Download](https://flownote.zhitree.top)** ·
+**[📥 Download Android APK](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.1/FlowNote-v2.9.1.apk)** ·
+**[📊 Interactive Architecture](https://phoenix-deeplot.github.io/FlowNote/architecture.html)**
 
 </div>
 
@@ -24,12 +24,22 @@ Open-source personal AI knowledge flow · PDF/DOCX/XLSX parsing · 0-Token local
 
 AI chats vanish into disconnected threads. **FlowNote** keeps one frictionless continuous stream on your phone (text, voice, camera photos, PDF/DOCX/XLSX), distills high-value ideas locally with **zero extra LLM tokens** (TextRank + SimHash), schedules English expressions with **FSRS**, and hands structured context (including rejected options) straight to **Codex, Cursor, Claude, or DeepSeek** via **Markdown sync + MCP**.
 
-| Edition | Open-Source Self-Hosted (This Repo) | Official Cloud ([flownote.zhitree.top](<!-- FLOWNOTE_CLOUD_URL -->https://flownote.zhitree.top<!-- /FLOWNOTE_CLOUD_URL -->)) |
+| Edition | Open-Source Self-Hosted (This Repo) | Official Cloud ([flownote.zhitree.top](https://flownote.zhitree.top)) |
 |---|---|---|
 | Core features (Stream, PDF/DOCX/XLSX, Vision, FSRS, MCP) | ✅ Full | ✅ Full |
 | Deployment | Self-host on Cloudflare D1 / Docker / VPS | ✅ Zero setup |
 | AI model keys | Bring your own keys | ✅ Ready-to-use multi-model pool |
 | Multi-user & object storage | Single-user (SQLite / D1) | ✅ Multi-tenant + Cloud storage |
+
+---
+
+## Visual Overview
+
+> Live interactive demo: **[flownote.zhitree.top/#preview](https://flownote.zhitree.top/#preview)** · Full interactive architecture simulator: **[architecture.html](https://phoenix-deeplot.github.io/FlowNote/architecture.html)**
+
+![FlowNote Mobile Flow: Single Stream, 0-Token Cards, and Evening FSRS English Review](./docs/assets/preview-mobile-flow.png)
+
+![FlowNote Cross-Device Sync & Bidirectional MCP Workflow](./docs/assets/preview-desktop-mcp.png)
 
 ---
 
@@ -100,6 +110,24 @@ python agent/sync.py --config sync.config.json
   }
 }
 ```
+
+---
+
+## Scripts & Config Reference
+
+| File | Purpose |
+|---|---|
+| `start.bat` / `dev.bat` | Windows one-click production start (`:3080`) / local hot-reload dev mode |
+| `sync-pc.bat` / `stop-sync.bat` | Background PC sync launcher (auto-closes window once detached via `pythonw`, logs to `sync.log`) and clean stop script |
+| `sync.config.example.json` | Template for gitignored `sync.config.json` (`server`, `outDir`, `authToken`, `mode`, `intervalSec`) |
+| `agent/sync.py` | Zero-dep incremental sync agent (`--init`, `--gen-token`, `--config`, `--watch`, `--once`) |
+| `agent/mcp_bridge.py` | Zero-dep `stdio ↔ HTTP` MCP bridge (auto-reads `sync.config.json`) |
+| `agent/asr_local.py` | Optional offline Sherpa-ONNX / SenseVoice ASR service |
+| `deploy-cloudflare.bat` & `wrangler.jsonc` | Cloudflare Workers + D1 deployment (`api-only` + `ADMIN_HOST` + `LOCK_MODEL_SETTINGS`) |
+| `deploy-vercel.bat` & `vercel.json` | Quick Vercel preview deployment (ephemeral `/tmp` SQLite) |
+| `build-android-apk.bat` | Local Android Debug APK builder (optionally bakes in backend URL) |
+| `scripts/sync-release-docs.mjs` | Automated release doc/version sync (`README*`, `CHANGELOG.md`, `build.gradle`, `docs/architecture.html`) |
+| `.env.example` | Server environment variable template (copy to gitignored `.env`) |
 
 ---
 

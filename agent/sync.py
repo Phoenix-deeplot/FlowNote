@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import atexit
 import json
 import os
 import secrets
@@ -19,8 +20,13 @@ import urllib.request
 from pathlib import Path
 
 
+USER_AGENT = "FlowNote-Agent/2.9.1 (compatible; DesktopSync)"
+
+
 def http_get_json(url: str, token: str = "") -> dict:
     req = urllib.request.Request(url)
+    req.add_header("User-Agent", USER_AGENT)
+    req.add_header("Accept", "application/json")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(req, timeout=20) as resp:
@@ -32,6 +38,7 @@ def download_file(url: str, dest: Path, token: str = "") -> bool:
         return False
     dest.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url)
+    req.add_header("User-Agent", USER_AGENT)
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(req, timeout=30) as resp:
@@ -416,6 +423,31 @@ def run_init_wizard(target: Path) -> Path:
     return target
 
 
+def _setup_pid_and_log(pid_file_raw: str, log_file_raw: str) -> None:
+    if log_file_raw:
+        log_path = Path(log_file_raw)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_fh = log_path.open("a", encoding="utf-8", buffering=1)
+        sys.stdout = log_fh
+        sys.stderr = log_fh
+        print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] [start] FlowNote sync PID={os.getpid()}", flush=True)
+
+    if pid_file_raw:
+        pid_path = Path(pid_file_raw)
+        pid_path.parent.mkdir(parents=True, exist_ok=True)
+        my_pid = str(os.getpid())
+        pid_path.write_text(my_pid, encoding="utf-8")
+
+        def _cleanup_pid() -> None:
+            try:
+                if pid_path.is_file() and pid_path.read_text(encoding="utf-8").strip() == my_pid:
+                    pid_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+        atexit.register(_cleanup_pid)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="流记 · FlowNote 本地 Markdown 增量同步 Agent")
     parser.add_argument("--config", default="", help="JSON 配置文件路径（默认自动查找 sync.config.json）")
@@ -427,6 +459,8 @@ def main() -> None:
     parser.add_argument("--once", action="store_true", help="仅同步一次")
     parser.add_argument("--watch", action="store_true", help="按后端同步策略持续同步")
     parser.add_argument("--interval", type=int, default=None, help="强制轮询间隔秒数（0 表示自动读取后端设置）")
+    parser.add_argument("--pid-file", default="", help="后台运行时写入当前 PID 的文件路径")
+    parser.add_argument("--log-file", default="", help="后台运行时追加输出日志的文件路径")
     args = parser.parse_args()
 
     if args.gen_token:
@@ -437,6 +471,8 @@ def main() -> None:
     if args.init:
         run_init_wizard(Path(args.config) if args.config else repo_default_cfg)
         return
+
+    _setup_pid_and_log(args.pid_file, args.log_file)
 
     cfg, cfg_path = load_sync_config(args.config)
     if args.config and cfg_path is None:

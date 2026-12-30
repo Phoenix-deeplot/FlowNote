@@ -115,12 +115,12 @@
    - 在 App/网页「偏好」点击 **「导出 sync.config.json」**，放到 FlowNote 根目录；
    - 复制 [sync.config.example.json](./sync.config.example.json) 为 `sync.config.json` 填入 `server` / `outDir` / `authToken`；
    - 直接双击 **[sync-pc.bat](./sync-pc.bat)**（未检测到配置时会自动启动 10 秒中文向导 `python agent\sync.py --init`）。
-3. **启动与开机自启**：
+3. **启动与停止**：
    ```powershell
-   # 双击 sync-pc.bat（自动读 sync.config.json），或命令行：
-   python agent\sync.py --config sync.config.json
+   # 双击 sync-pc.bat：校验首轮同步后自动转入 pythonw 静默后台并关闭窗口（日志在 sync.log）
+   # 双击 stop-sync.bat：一键停止后台同步进程并清理 sync.pid
 
-   # 单次同步验证
+   # 也可命令行单次同步验证：
    python agent\sync.py --config sync.config.json --once
 
    # Windows 无黑窗任务计划（每 5 分钟静默同步，不含明文 Token）
