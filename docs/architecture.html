@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -1352,7 +1352,7 @@
 
     <!-- 1. Hero -->
     <section class="hero">
-      <div class="hero-badge"><span class="dot"></span><span>FLOWNOTE V2.9.3 · ANDROID APK &amp; IOS IPA · TWO-WAY SYNC · PC CONTROL CONSOLE · PASSWORD &amp; QR PAIRING</span></div>
+      <div class="hero-badge"><span class="dot"></span><span>FLOWNOTE V2.9.4 · ANDROID APK &amp; IOS IPA · TWO-WAY SYNC · PC CONTROL CONSOLE · PASSWORD &amp; QR PAIRING</span></div>
       <h1>一句话看懂流记：<br /><span class="accent">手机极简输入拍照，后端集中管密钥与沉淀</span></h1>
       <p class="hero-lead">
         你只管往<strong>唯一一条连续记录流</strong>里丢碎片（打字、专家 Skill 胶囊、32kbps 轻语音、<strong>现场拍照识图</strong>、<strong>PDF / Word / Excel 文档</strong>）；
@@ -1360,16 +1360,16 @@
         通过 <strong><code>control-pc.bat</code> 双向同步控制台</strong> 与 <strong>HTTP/stdio 双模式 MCP</strong> 无缝接入电脑端 DeepSeek、Codex 与 Cursor。
       </p>
       <div style="margin:0 0 24px;padding:14px 16px;border-radius:14px;background:linear-gradient(90deg,#f0fdfa 0%,#eff6ff 55%,#f5f3ff 100%);border:1px solid #99f6e4;font-size:13px;line-height:1.68;color:#334155;">
-        <strong style="color:#0f766e;">🚀 v2.9.3 完整定稿摘要：</strong>
+        <strong style="color:#0f766e;">🚀 v2.9.4 完整定稿摘要：</strong>
         ① <strong>全主流文档解析</strong>：<code>.pdf</code>（前端 <code>pdfjs-dist</code> 懒加载提取文字，扫描版自动渲染首页识图）、<code>.docx/.xlsx</code>（服务端零依赖 <code>DecompressionStream</code> 转 Markdown/表格，缓存至 <code>upload_texts</code> 表）。
-        ② <strong>全端交付 + 纯净启动登录门禁</strong>：GitHub Actions 自动产出 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3.apk" target="_blank" rel="noreferrer"><code>FlowNote-v2.9.3.apk</code></a> 与 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa" target="_blank" rel="noreferrer"><code>FlowNote-v2.9.3-unsigned.ipa</code></a>（macOS Runner 自动构建）；已移除 App 内置后台侧栏，启动即进入 <code>WelcomeSetupView</code>（支持 <strong>PBKDF2 密码 + Face ID 自动填充</strong>、<strong>5 分钟一次性扫码/短码配对</strong> 与 <strong>5 次输错 IP 限流</strong>）。
+        ② <strong>全端交付 + 纯净启动登录门禁</strong>：GitHub Actions 自动产出 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.4/FlowNote-v2.9.4.apk" target="_blank" rel="noreferrer"><code>FlowNote-v2.9.4.apk</code></a> 与 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.4/FlowNote-v2.9.4-unsigned.ipa" target="_blank" rel="noreferrer"><code>FlowNote-v2.9.4-unsigned.ipa</code></a>（macOS Runner 自动构建）；已移除 App 内置后台侧栏，启动即进入 <code>WelcomeSetupView</code>（支持 <strong>PBKDF2 密码 + Face ID 自动填充</strong>、<strong>5 分钟一次性扫码/短码配对</strong> 与 <strong>5 次输错 IP 限流</strong>）。
         ③ <strong>高级极简 UI + 移动端单手优化</strong>：石膏灰 + 深墨 + 线性 SVG 图标，移动端保持 <code>16px</code> 高对比排版、<code>42×42px</code> 拇指热区、展开卡片仍可用的 sticky 左滑删除。
         ④ <strong>双向本地同步 + PC 本地控制台 + MCP</strong>：<code>sync.py</code> 支持乐观锁 <code>expectedVersion</code> 回推、双端冲突零覆盖另存 <code>*.conflict-*.md</code>、<code>TODO.md</code> 双向勾选与手机前台/15s 主动增量拉取；<code>control-pc.bat</code> 提供本机 <code>127.0.0.1:3081</code> 极简控制台与离线 SVG 二维码出码。
       </div>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#demo">▶ 立即体验前后端联动 Demo</a>
-        <a class="btn" href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3.apk" target="_blank" rel="noreferrer">📥 下载 Android APK</a>
-        <a class="btn" href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa" target="_blank" rel="noreferrer">🍎 下载 iOS IPA</a>
+        <a class="btn" href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.4/FlowNote-v2.9.4.apk" target="_blank" rel="noreferrer">📥 下载 Android APK</a>
+        <a class="btn" href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.4/FlowNote-v2.9.4-unsigned.ipa" target="_blank" rel="noreferrer">🍎 下载 iOS IPA</a>
         <a class="btn" href="#deploy">🚀 部署与电脑同步指南</a>
       </div>
 
@@ -2126,11 +2126,11 @@
               <text x="165" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">① 手机与网页三端（同一套 React 代码）</text>
               <rect x="38" y="66" width="254" height="52" rx="10" fill="#fff" stroke="#0d9488" stroke-width="1.4"/>
               <text x="165" y="88" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">Android 原生 APK（Capacitor）</text>
-              <text x="165" y="106" text-anchor="middle" font-size="10" fill="#0f766e">FlowNote-v2.9.3.apk · GitHub Releases</text>
+              <text x="165" y="106" text-anchor="middle" font-size="10" fill="#0f766e">FlowNote-v2.9.4.apk · GitHub Releases</text>
 
               <rect x="38" y="130" width="254" height="52" rx="10" fill="#fff" stroke="#93c5fd" stroke-width="1.4"/>
               <text x="165" y="152" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">iOS IPA &amp; iPhone / 桌面 PWA</text>
-              <text x="165" y="170" text-anchor="middle" font-size="10" fill="#0369a1">FlowNote-v2.9.3-unsigned.ipa · Safari 主屏幕</text>
+              <text x="165" y="170" text-anchor="middle" font-size="10" fill="#0369a1">app.zhitree.top (PWA) · v2.9.4 .ipa</text>
 
               <rect x="38" y="194" width="254" height="50" rx="10" fill="#f0fdfa" stroke="#99f6e4"/>
               <text x="165" y="216" text-anchor="middle" font-size="10.6" font-weight="700" fill="#0f766e">启动页：密码登录（Face ID） / 扫码配对</text>
@@ -2235,8 +2235,8 @@
 │   └── asr_local.py         #   可选本地离线 SenseVoice 语音服务
 ├── data/zhitree.sqlite      # 本地 / Docker 持久化数据库（已 gitignore）
 ├── releases/                # 预编译安装包产出（GitHub Releases 分发）
-│   ├── FlowNote-v2.9.3.apk
-│   └── FlowNote-v2.9.3-unsigned.ipa
+│   ├── FlowNote-v2.9.4.apk
+│   └── FlowNote-v2.9.4-unsigned.ipa
 ├── sync.config.example.json # 电脑端同步配置模板（复制为 sync.config.json，已 gitignore）
 ├── start.bat · dev.bat · sync-pc.bat · control-pc.bat · stop-sync.bat
 ├── deploy-cloudflare.bat · deploy-vercel.bat · build-android-apk.bat
@@ -2322,13 +2322,13 @@ curl https://你的后端域名/mcp</pre>
       <div class="deploy-grid-2">
         <div class="deploy-card" style="--d-color: var(--emerald);">
           <h3><span>📱 移动端 App 打包与内测分发</span><span class="chip chip-teal">Android + iOS</span></h3>
-          <p>采用 <strong>React + Capacitor</strong> 原生壳，100% 复用 v2.9.3 全功能。GitHub Actions 自动构建发布 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3.apk" target="_blank" rel="noreferrer"><strong>Android APK</strong></a> 与 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa" target="_blank" rel="noreferrer"><strong>iOS 未签名 IPA</strong></a>。</p>
-          <pre class="cmd-pre"># Android：下载 FlowNote-v2.9.3.apk 安装
+          <p>采用 <strong>React + Capacitor</strong> 原生壳，100% 复用 v2.9.4 全功能。GitHub Actions 自动构建发布 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.4/FlowNote-v2.9.4.apk" target="_blank" rel="noreferrer"><strong>Android APK</strong></a> 与 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.4/FlowNote-v2.9.4-unsigned.ipa" target="_blank" rel="noreferrer"><strong>iOS 未签名 IPA</strong></a>。</p>
+          <pre class="cmd-pre"># Android：下载 FlowNote-v2.9.4.apk 安装
 # 打开即进入「密码登录 / 扫码配对 / 自建免密」启动页
 
-# iPhone / iPad（无需 Mac）：下载 FlowNote-v2.9.3-unsigned.ipa
+# iPhone / iPad（无需 Mac）：下载 FlowNote-v2.9.4-unsigned.ipa
 # Windows/macOS 用 Sideloadly / AltStore / SideStore 免费 Apple ID 签名
-# 或用 Safari 打开 HTTPS 入口 → 分享 → 添加到主屏幕（免签名零过期）
+# 或用 Safari 打开 https://app.zhitree.top → 密码登录 → 添加到主屏幕（免签名）
 
 # 自定义内置后端地址打包（Android）：
 build-android-apk.bat https://你的后端域名</pre>

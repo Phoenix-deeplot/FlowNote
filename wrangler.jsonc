@@ -6,6 +6,7 @@
   "vars": {
     "WEB_UI_MODE": "api-only",
     "SITE_URL": "https://flownote.zhitree.top",
+    "APP_HOST": "",
     "ADMIN_HOST": "",
     "LOCK_MODEL_SETTINGS": "false"
   },

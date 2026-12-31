@@ -6,6 +6,7 @@ import {
   getBakedDefaultApiBase,
   getServerHistory,
   hasBakedDefaultApiBase,
+  isNativeApp,
   loginWithPassword,
   parsePairingInput,
   setApiBaseUrl,
@@ -37,12 +38,14 @@ export function WelcomeSetupView({
 }) {
   const bakedDefault = getBakedDefaultApiBase();
   const hasBaked = hasBakedDefaultApiBase();
+  const isSameOriginWeb = !isNativeApp() && !hasBaked && !getApiBaseUrl();
+  const currentHostLabel = typeof window !== 'undefined' ? window.location.host : '';
 
   const [connectMode, setConnectMode] = useState<ConnectMode>('password');
   const [serverUrl, setServerUrl] = useState(() => getApiBaseUrl() || bakedDefault);
   const [serverHistory, setServerHistory] = useState<string[]>(() => getServerHistory());
   const [editingCustomUrl, setEditingCustomUrl] = useState(
-    () => !hasBaked || (Boolean(getApiBaseUrl()) && getApiBaseUrl() !== bakedDefault)
+    () => !isSameOriginWeb && (!hasBaked || (Boolean(getApiBaseUrl()) && getApiBaseUrl() !== bakedDefault))
   );
 
   const [password, setPassword] = useState('');
@@ -138,8 +141,9 @@ export function WelcomeSetupView({
       setStatus({ ok: false, text: '请输入个人登录密码' });
       return;
     }
-    const targetBase = effectiveBase();
-    if (!targetBase) {
+    const useSameOrigin = !editingCustomUrl && isSameOriginWeb;
+    const targetBase = useSameOrigin ? '' : effectiveBase();
+    if (!useSameOrigin && !targetBase) {
       setStatus({ ok: false, text: '请先填写服务器地址' });
       return;
     }
@@ -148,7 +152,7 @@ export function WelcomeSetupView({
     try {
       const res = await loginWithPassword(targetBase, pwd);
       setPassword('');
-      finishAuth(targetBase, res.authToken, '✓ 登录成功，正在进入流记…');
+      finishAuth(useSameOrigin ? '' : targetBase, res.authToken, '✓ 登录成功，正在进入流记…');
     } catch (err) {
       setStatus({ ok: false, text: `登录失败：${err instanceof Error ? err.message : String(err)}` });
     } finally {
@@ -220,7 +224,8 @@ export function WelcomeSetupView({
     }
   };
 
-  const showCompactBakedPill = hasBaked && !editingCustomUrl && (!serverUrl || serverUrl === bakedDefault);
+  const showCompactPresetPill =
+    !editingCustomUrl && ((isSameOriginWeb && Boolean(currentHostLabel)) || (hasBaked && (!serverUrl || serverUrl === bakedDefault)));
 
   return (
     <div className="welcome-backdrop">
@@ -263,11 +268,11 @@ export function WelcomeSetupView({
 
         {connectMode === 'password' && (
           <form onSubmit={(e) => void handlePasswordLogin(e)} className="welcome-form">
-            {showCompactBakedPill ? (
+            {showCompactPresetPill ? (
               <div className="welcome-baked-pill">
-                <span>官方云端已预设</span>
+                <span>{isSameOriginWeb ? `当前站点已就绪（${currentHostLabel}）` : '官方云端已预设'}</span>
                 <button type="button" className="link-btn" onClick={() => setEditingCustomUrl(true)}>
-                  切换自建地址
+                  切换其他服务器
                 </button>
               </div>
             ) : (

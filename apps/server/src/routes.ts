@@ -415,7 +415,7 @@ export function createApiApp(
     return c.json({
       ok: true,
       service: 'flownote',
-      version: '2.9.1',
+      version: '2.9.4',
       messages: m?.cnt ?? 0,
       assets: a?.cnt ?? 0,
       uploads: u?.cnt ?? 0,
@@ -561,7 +561,7 @@ export function createApiApp(
     const s = await getSettings(driver, env);
     return c.json({
       ok: true,
-      version: '2.9.2',
+      version: '2.9.4',
       authTokenEnabled: s.authToken.length > 0,
       authPasswordEnabled: s.authPasswordHash.length > 0 || Boolean((env.ADMIN_PASSWORD || '').trim()),
     });
@@ -1816,7 +1816,7 @@ export function createApiApp(
     return c.json({
       ok: true,
       service: 'flownote-admin',
-      version: '2.9.1',
+      version: '2.9.4',
       adminEmail: (c.req.header('cf-access-authenticated-user-email') || '').trim(),
       lockModelSettings: isModelSettingsLocked(env),
       stats: {
@@ -1900,6 +1900,8 @@ export function createApiApp(
     if (!isAdminRequestAuthorized(c, s.authToken)) {
       return c.text('Unauthorized', 401);
     }
+    const appHostRaw = (env.APP_HOST || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    const appHref = appHostRaw ? `https://${appHostRaw}` : '/';
     const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -1942,7 +1944,7 @@ export function createApiApp(
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <span class="pill" id="lockPill">模型锁定：检查中</span>
-      <a class="btn primary" href="/">打开完整工作台</a>
+      <a class="btn primary" href="${escapeHtml(appHref)}" target="_blank" rel="noreferrer">打开用户端 PWA</a>
     </div>
   </div>
 

@@ -97,6 +97,7 @@ export type EnvSeed = {
   LOCAL_ASR_URL?: string;
   AUTH_TOKEN?: string;
   ADMIN_PASSWORD?: string;
+  APP_HOST?: string;
   LOCK_MODEL_SETTINGS?: string;
 };
 

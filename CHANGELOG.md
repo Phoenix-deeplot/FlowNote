@@ -4,6 +4,13 @@
 
 <!-- CHANGELOG_TOP -->
 
+## v2.9.4 (2026-12-31)
+
+- Merge branch 'master' of github.com:Phoenix-deeplot/FlowNote
+- Signed-off-by: e <1774742242@qq.com>
+- chore(release): sync docs for v2.9.2 [skip ci]
+
+
 ## v2.9.2 (2026-12-31)
 
 - Merge branch 'master' of github.com:Phoenix-deeplot/FlowNote

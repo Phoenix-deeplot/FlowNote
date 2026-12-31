@@ -32,7 +32,7 @@ import urllib.request
 from pathlib import Path
 
 
-USER_AGENT = "FlowNote-Agent/2.9.2 (compatible; DesktopSync)"
+USER_AGENT = "FlowNote-Agent/2.9.4 (compatible; DesktopSync)"
 SYNC_LOCK = threading.Lock()
 IGNORED_TOP_DIRS = {"local", "uploads", "assets", ".git", ".obsidian"}
 SKIP_ROOT_FILES = {"INDEX.md", "TODO.md"}

@@ -10,6 +10,7 @@ export type WorkerEnv = {
   ASSETS?: { fetch(request: Request): Promise<Response> };
   WEB_UI_MODE?: string;
   SITE_URL?: string;
+  APP_HOST?: string;
   ADMIN_HOST?: string;
   ADMIN_EMAILS?: string;
   LOCK_MODEL_SETTINGS?: string;
@@ -119,6 +120,7 @@ const api = createApiApp(
       LOCAL_ASR_URL: env.LOCAL_ASR_URL,
       AUTH_TOKEN: env.AUTH_TOKEN,
       ADMIN_PASSWORD: env.ADMIN_PASSWORD,
+      APP_HOST: env.APP_HOST,
       LOCK_MODEL_SETTINGS: env.LOCK_MODEL_SETTINGS,
     };
   }
@@ -128,16 +130,21 @@ app.route('/', api);
 
 app.all('*', (c) => {
   const siteUrl = (c.env.SITE_URL || 'https://flownote.zhitree.top').trim();
+  const reqHost = getReqHost(c.req.url);
   const adminHost = (c.env.ADMIN_HOST || '').trim().toLowerCase();
-  const isAdminHost = Boolean(adminHost) && getReqHost(c.req.url) === adminHost;
+  const appHost = (c.env.APP_HOST || '').trim().toLowerCase();
+  const isAdminHost = Boolean(adminHost) && reqHost === adminHost;
+  const isAppHost = Boolean(appHost) && reqHost === appHost;
+
   if (isAdminHost) {
     if (!isAdminEmailAllowed(c.env, c.req.header('cf-access-authenticated-user-email'))) {
       return c.json({ error: 'Forbidden: Cloudflare Access email not authorized' }, 403);
     }
-    if (c.env.ASSETS) {
-      return c.env.ASSETS.fetch(c.req.raw);
-    }
     return c.redirect('/admin', 302);
+  }
+
+  if (isAppHost && c.env.ASSETS) {
+    return c.env.ASSETS.fetch(c.req.raw);
   }
 
   const mode = (c.env.WEB_UI_MODE || 'api-only').trim().toLowerCase();
@@ -149,7 +156,7 @@ app.all('*', (c) => {
       return c.json({
         ok: true,
         service: 'flownote-api',
-        version: '2.9.1',
+        version: '2.9.4',
         mode: 'api-only',
         site: siteUrl,
         endpoints: {

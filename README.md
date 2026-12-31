@@ -7,14 +7,14 @@
 
 **简体中文** | [English](./README_EN.md)
 
-[![Version](https://img.shields.io/badge/release-v2.9.2-0f766e?style=flat-square)](https://github.com/Phoenix-deeplot/FlowNote/releases/latest)
+[![Version](https://img.shields.io/badge/release-v2.9.4-0f766e?style=flat-square)](https://github.com/Phoenix-deeplot/FlowNote/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-18181b?style=flat-square)](./LICENSE)
 [![Cloud](https://img.shields.io/badge/Cloud-flownote.zhitree.top-0284c7?style=flat-square)](https://flownote.zhitree.top)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-6d28d9?style=flat-square)](#四电脑端同步与本地-deepseek--ai-agent-接入双向闭环)
 
 **[🌐 官方官网与下载](https://flownote.zhitree.top)** ·
-**[📥 下载 Android APK](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3.apk)** ·
-**[🍎 下载 iOS IPA](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa)** ·
+**[📥 下载 Android APK](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.4/FlowNote-v2.9.4.apk)** ·
+**[🍎 下载 iOS IPA](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.4/FlowNote-v2.9.4-unsigned.ipa)** ·
 **[📊 互动架构 Demo](https://docs.zhitree.top/architecture.html)**
 
 </div>
@@ -113,7 +113,7 @@ e:/AI-Notes/zhitree/
 | `agent/qr_svg.py` | 零依赖纯 Python 离线 QR Code 生成器（支持 SVG 与终端 ASCII 二维码，供控制台与 `--pair` 出码） |
 | `agent/mcp_bridge.py` | 零依赖 `stdio ↔ HTTP` MCP 桥接器；默认自动读取 `sync.config.json`，无需重复填 URL 与 Token |
 | `agent/asr_local.py` | 可选免费本地离线语音转写服务（Sherpa-ONNX / SenseVoice） |
-| `deploy-cloudflare.bat` & `wrangler.jsonc` | Cloudflare Workers + D1 一键部署（默认 `WEB_UI_MODE=api-only`，可配 `ADMIN_HOST` / `LOCK_MODEL_SETTINGS`） |
+| `deploy-cloudflare.bat` & `wrangler.jsonc` | Cloudflare Workers + D1 一键部署（支持 `APP_HOST` 独立用户 Web/PWA 域、`ADMIN_HOST` 站长运维域与 `api-only` 纯接口域四域隔离） |
 | `deploy-vercel.bat` & `vercel.json` | Vercel 快速预览部署（`/tmp` 临时 SQLite，适合临时演示） |
 | `build-android-apk.bat` | 本地构建 Android Debug APK（可传后端域名直接内置进安装包） |
 | `scripts/sync-release-docs.mjs` | 发版自动同步脚本：更新版本号、`README.md`、`README_EN.md`、`CHANGELOG.md`、`build.gradle` 与 `docs/architecture.html` |

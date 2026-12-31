@@ -213,7 +213,7 @@ url = "https://你的后端域名/mcp"
 > **公网安全与极速连接建议**：
 > - 部署给外部或公网自用前，务必配置 `AUTH_TOKEN` 与可选的 **`ADMIN_PASSWORD`**（环境变量 / Cloudflare Secret）。设完后，**人在远方无电脑**时打开 App 启动页直接用个人密码（支持 Face ID 自动填充）登录领取 Token，同 IP 连错 5 次自动锁定 5 分钟。
 > - **正在电脑前**时，双击 `control-pc.bat` 点 **「📱 连接手机」**（或运行 `python agent/sync.py --pair`）生成 5 分钟一次性二维码与 6 位短码，手机扫码/粘贴即连（本地 `127.0.0.1` 自动替换为局域网 IP）。
-> - **iPhone / iPad 试用**：① 最省事用 **Safari「添加到主屏幕」**（零签名永不过期）；② 原生体验可下载 **[FlowNote-v2.9.3-unsigned.ipa](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa)**，在 Windows/macOS 用 **Sideloadly / AltStore / SideStore** 免费 Apple ID 自签安装并开启开发者模式与证书信任。
+> - **iPhone / iPad 试用**：① 最省事用 **Safari 打开 `https://app.zhitree.top`** → 密码登录（支持 Face ID）→ 分享 → **「添加到主屏幕」**（零签名永不过期，与 `flownote-admin.zhitree.top` 站长后台彻底隔离）；② 原生体验可下载 **[FlowNote-v2.9.4-unsigned.ipa](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.4/FlowNote-v2.9.4-unsigned.ipa)**，在 Windows/macOS 用 **Sideloadly / AltStore / SideStore** 免费 Apple ID 自签安装并开启开发者模式与证书信任。
 
 ---
 
