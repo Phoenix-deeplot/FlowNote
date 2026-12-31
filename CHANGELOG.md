@@ -4,6 +4,16 @@
 
 <!-- CHANGELOG_TOP -->
 
+## v2.9.3 (2026-12-31)
+
+- 处理IOS 打包
+- feat(ios,seo,docs): add macOS IPA build, switch to docs.zhitree.top, and embed 15s demo GIF
+- docs: add mobile/desktop showcase visuals and README visual overview
+- feat(sync): add 1-click AUTH_TOKEN generator, sync.config.json wizard, and updated docs
+- feat(admin): isolate api/admin hosts and add LOCK_MODEL_SETTINGS
+- feat(deploy): support api-only Worker mode for private cloud deploy
+
+
 ## v2.9.1 (2026-12-29)
 
 - 新增全主流办公文档解析：`.pdf`（前端 `pdfjs-dist` 懒加载提取文字，扫描版自动渲染首页识图）与 `.docx` / `.xlsx`（服务端零依赖 `DecompressionStream` 解析为 Markdown/表格，缓存于 `upload_texts`）。
