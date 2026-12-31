@@ -7,7 +7,7 @@
 
 **简体中文** | [English](./README_EN.md)
 
-[![Version](https://img.shields.io/badge/release-v2.9.3-0f766e?style=flat-square)](https://github.com/Phoenix-deeplot/FlowNote/releases/latest)
+[![Version](https://img.shields.io/badge/release-v2.9.2-0f766e?style=flat-square)](https://github.com/Phoenix-deeplot/FlowNote/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-18181b?style=flat-square)](./LICENSE)
 [![Cloud](https://img.shields.io/badge/Cloud-flownote.zhitree.top-0284c7?style=flat-square)](https://flownote.zhitree.top)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-6d28d9?style=flat-square)](#四电脑端同步与本地-deepseek--ai-agent-接入双向闭环)

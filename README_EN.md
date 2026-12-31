@@ -7,7 +7,7 @@ Open-source personal AI knowledge flow · PDF/DOCX/XLSX parsing · 0-Token local
 
 [简体中文](./README.md) | **English**
 
-[![Release](https://img.shields.io/badge/release-v2.9.3-0f766e?style=flat-square)](https://github.com/Phoenix-deeplot/FlowNote/releases/latest)
+[![Release](https://img.shields.io/badge/release-v2.9.2-0f766e?style=flat-square)](https://github.com/Phoenix-deeplot/FlowNote/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-18181b?style=flat-square)](./LICENSE)
 [![Cloud](https://img.shields.io/badge/Official%20Site-flownote.zhitree.top-0284c7?style=flat-square)](https://flownote.zhitree.top)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-6d28d9?style=flat-square)](#connect-local-ai-agents-mcp--sync)

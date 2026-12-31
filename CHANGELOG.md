@@ -4,6 +4,12 @@
 
 <!-- CHANGELOG_TOP -->
 
+## v2.9.2 (2026-12-31)
+
+- Merge branch 'master' of github.com:Phoenix-deeplot/FlowNote
+- feat(sync,control,auth): two-way sync, local control console, password login & QR pairing
+
+
 ## v2.9.3 (2026-12-31)
 
 - 处理IOS 打包
