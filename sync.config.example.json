@@ -3,5 +3,6 @@
   "outDir": "e:/AI-Notes/zt",
   "authToken": "",
   "mode": "watch",
-  "intervalSec": 0
+  "intervalSec": 0,
+  "controlPort": 3081
 }

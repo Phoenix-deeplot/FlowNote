@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { deleteAsset, deleteUpload, patchAsset, refineAsset, resolveApiUrl, searchAssets, speakEnglish } from '../api';
+import { deleteAsset, deleteUpload, isNativeApp, patchAsset, refineAsset, resolveApiUrl, searchAssets, speakEnglish } from '../api';
 import type { AssetItem, UploadFile } from '../types';
 import { IconDownload, IconFile } from './Icons';
 import { MarkdownText } from './MarkdownText';
@@ -128,6 +128,8 @@ export function AssetsView({
         bodyMd: draft.bodyMd,
         rejectedOptions,
         userNote: draft.userNote,
+        expectedVersion: a.version,
+        origin: isNativeApp() ? 'mobile' : 'web',
         ...(isEng
           ? {
               englishCard: {
@@ -152,7 +154,14 @@ export function AssetsView({
       await onRefreshUploads();
       onToast('✓ 已保存修改并同步更新索引');
     } catch (err) {
-      onToast(`保存失败：${err instanceof Error ? err.message : String(err)}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('VERSION_CONFLICT') || msg.includes('409')) {
+        if (query.trim()) setResults(await searchAssets(query.trim()));
+        await onRefreshUploads();
+        onToast('⚠️ 电脑端刚刚更新了此卡片，已刷新最新版本，请核对后再保存');
+      } else {
+        onToast(`保存失败：${msg}`);
+      }
     } finally {
       setSavingId('');
     }
@@ -161,13 +170,24 @@ export function AssetsView({
   const saveQuickNote = async (a: AssetItem) => {
     setSavingId(a.id);
     try {
-      await patchAsset(a.id, { userNote: quickNoteText });
+      await patchAsset(a.id, {
+        userNote: quickNoteText,
+        expectedVersion: a.version,
+        origin: isNativeApp() ? 'mobile' : 'web',
+      });
       setQuickNoteId('');
       if (query.trim()) setResults(await searchAssets(query.trim()));
       await onRefreshUploads();
       onToast('📝 个人笔记已保存（AI 合并时不会被覆盖）');
     } catch (err) {
-      onToast(`保存笔记失败：${err instanceof Error ? err.message : String(err)}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('VERSION_CONFLICT') || msg.includes('409')) {
+        if (query.trim()) setResults(await searchAssets(query.trim()));
+        await onRefreshUploads();
+        onToast('⚠️ 电脑端刚刚更新了此卡片，已刷新最新版本，请核对后再保存');
+      } else {
+        onToast(`保存笔记失败：${msg}`);
+      }
     } finally {
       setSavingId('');
     }

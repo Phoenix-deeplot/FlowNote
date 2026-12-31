@@ -161,7 +161,20 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(resolveApiUrl(path), { ...init, headers });
   if (!resp.ok) {
     const text = await resp.text().catch(() => '');
-    throw new Error(text || `HTTP ${resp.status}`);
+    let msg = text || `HTTP ${resp.status}`;
+    if (text) {
+      try {
+        const parsed = JSON.parse(text) as { error?: string; code?: string };
+        if (parsed.code === 'VERSION_CONFLICT') {
+          msg = `VERSION_CONFLICT (HTTP 409): ${parsed.error || 'Version conflict'}`;
+        } else if (parsed.error) {
+          msg = parsed.error;
+        }
+      } catch {
+        // keep raw text
+      }
+    }
+    throw new Error(msg);
   }
   return (await resp.json()) as T;
 }
@@ -320,6 +333,8 @@ export type AssetPatchPayload = {
   syncEligible?: boolean;
   rejectedOptions?: string[];
   userNote?: string;
+  expectedVersion?: number;
+  origin?: 'mobile' | 'pc' | 'web' | 'mcp';
   englishCard?: {
     headword?: string;
     expression?: string;
@@ -349,6 +364,26 @@ export async function deleteAsset(id: string): Promise<{ ok: boolean }> {
   return apiFetch(`/v1/assets/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
+}
+
+export type SyncChangeEvent = {
+  seq: number;
+  asset_id: string;
+  op: string;
+  created_at: string;
+};
+
+export type SyncChangesResponse = {
+  since: number;
+  latestSeq: number;
+  events: SyncChangeEvent[];
+  assets: AssetItem[];
+  todoChanged?: boolean;
+  deletedAssetIds?: string[];
+};
+
+export async function fetchSyncChanges(since: number): Promise<SyncChangesResponse> {
+  return apiFetch(`/v1/changes?since=${encodeURIComponent(String(since))}`);
 }
 
 export async function searchAssets(query: string, tier?: string): Promise<AssetItem[]> {
@@ -540,6 +575,7 @@ export function subscribeEvents(onEvent: (event: string, data: Record<string, un
     'decision.pushed',
     'decision.resolved',
     'asset.updated',
+    'todo.updated',
     'upload.created',
     'message.created',
   ];

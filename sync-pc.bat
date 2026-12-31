@@ -75,7 +75,8 @@ tasklist /FI "PID eq %NEW_PID%" /NH 2>nul | findstr /R /I "pythonw\.exe python\.
 if errorlevel 1 goto :bg_fail
 
 echo.
-echo [OK] FlowNote background sync started [PID=%NEW_PID%].
+echo [OK] FlowNote background bidirectional sync + Control UI started [PID=%NEW_PID%].
+echo      Control UI: http://127.0.0.1:3081 ^(shortcut: control-pc.bat^)
 echo      Window will close automatically. Logs: sync.log ^| Stop: stop-sync.bat
 ping -n 3 127.0.0.1 >nul
 exit /b 0

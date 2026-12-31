@@ -6,6 +6,7 @@ import {
   fetchMessages,
   fetchReviewNext,
   fetchSettings,
+  fetchSyncChanges,
   fetchTodos,
   fetchUploads,
   getApiBaseUrl,
@@ -52,6 +53,9 @@ export function App() {
   const [tab, setTab] = useState<Tab>('record');
   const [todaySubTab, setTodaySubTab] = useState<'todo' | 'review'>('todo');
   const autoFocusedEveningRef = useRef(false);
+  const lastSyncSeqRef = useRef(0);
+  const syncInitializedRef = useRef(false);
+  const deltaBusyRef = useRef(false);
 
   const [messages, setMessages] = useState<StreamMessage[]>([]);
   const [assets, setAssets] = useState<AssetItem[]>([]);
@@ -179,11 +183,79 @@ export function App() {
       } else if (ev === 'message.created') {
         void fetchMessages().then(setMessages).catch(() => {});
         void refreshSideData();
-      } else if (ev === 'asset.updated' || ev === 'upload.created') {
+      } else if (ev === 'asset.updated' || ev === 'todo.updated' || ev === 'upload.created') {
         void refreshSideData();
       }
     });
   }, [refreshSideData, showToast, serverVersion]);
+
+  const checkDeltaSync = useCallback(async () => {
+    if (isNativeApp() && !getApiBaseUrl()) return;
+    if (deltaBusyRef.current) return;
+    deltaBusyRef.current = true;
+    try {
+      const res = await fetchSyncChanges(lastSyncSeqRef.current);
+      if (!syncInitializedRef.current) {
+        lastSyncSeqRef.current = res.latestSeq;
+        syncInitializedRef.current = true;
+        return;
+      }
+      if (res.latestSeq <= lastSyncSeqRef.current) return;
+      lastSyncSeqRef.current = res.latestSeq;
+
+      const events = res.events || [];
+      const hasDecision = events.some((e) => e.op.includes('decision'));
+      await refreshSideData();
+      if (hasDecision) {
+        void fetchMessages().then(setMessages).catch(() => {});
+      }
+
+      const pcAssetIds = new Set(
+        events
+          .filter((e) => e.op === 'pc.created' || e.op === 'pc.edited')
+          .map((e) => e.asset_id)
+      );
+      if (pcAssetIds.size > 0) {
+        showToast(`电脑端已同步 ${pcAssetIds.size} 篇文档更新`);
+      } else if (res.todoChanged) {
+        showToast('已同步最新待办变更');
+      }
+    } catch {
+      // ignore transient offline/delta error
+    } finally {
+      deltaBusyRef.current = false;
+    }
+  }, [refreshSideData, showToast]);
+
+  // Active delta sync for mobile & Cloudflare Workers (foreground resume + 15s visible poll)
+  useEffect(() => {
+    void checkDeltaSync();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void checkDeltaSync();
+      }
+    };
+    const onFocusOrOnline = () => void checkDeltaSync();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocusOrOnline);
+    window.addEventListener('online', onFocusOrOnline);
+
+    const timer =
+      settings?.syncMode === 'manual'
+        ? 0
+        : window.setInterval(() => {
+            if (document.visibilityState === 'visible') {
+              void checkDeltaSync();
+            }
+          }, 15 * 1000);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocusOrOnline);
+      window.removeEventListener('online', onFocusOrOnline);
+      if (timer) window.clearInterval(timer);
+    };
+  }, [checkDeltaSync, settings?.syncMode, serverVersion]);
 
   // Periodic background sync obeying user's configured syncMode & syncIntervalMin
   useEffect(() => {

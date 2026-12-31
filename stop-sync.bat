@@ -17,7 +17,7 @@ if "%STOPPED%"=="1" echo [OK] Stopped FlowNote sync process [PID=%PID%].
 del /Q "sync.pid" >nul 2>nul
 
 :scan_fallback
-powershell -NoProfile -Command "$procs = Get-CimInstance Win32_Process | Where-Object { ($_.Name -match '^pythonw?\.exe$') -and ($_.CommandLine -match 'agent[\\/]sync\.py') }; if ($procs) { $procs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; Write-Host ('[OK] Stopped lingering sync process [PID=' + $_.ProcessId + '].') }; exit 0 } else { exit 1 }"
+powershell -NoProfile -Command "$procs = Get-CimInstance Win32_Process | Where-Object { ($_.Name -match '^pythonw?\.exe$') -and ($_.CommandLine -match 'agent[\\/](sync|control_server)\.py') }; if ($procs) { $procs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; Write-Host ('[OK] Stopped lingering sync process [PID=' + $_.ProcessId + '].') }; exit 0 } else { exit 1 }"
 if not errorlevel 1 set "STOPPED=1"
 
 if "%STOPPED%"=="0" echo [Info] No running FlowNote background sync process found.

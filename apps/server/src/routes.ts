@@ -27,6 +27,7 @@ import {
   searchAssets,
   sha256Hex,
   shortId,
+  slugify,
   syncFtsForAsset,
   type AssetRow,
   type SqlDriver,
@@ -1030,6 +1031,72 @@ export function createApiApp(
     return c.json({ asset: await hydrateAsset(driver, row) });
   });
 
+  api.post('/v1/assets', async (c) => {
+    const driver = await getDriver(c);
+    const body = z
+      .object({
+        title: z.string().min(1).max(200),
+        bodyMd: z.string().default(''),
+        summary: z.string().max(1000).optional(),
+        project: z.string().max(100).optional(),
+        type: z.enum(['knowledge_card', 'living_doc', 'english_card', 'decision_log', 'artifact']).optional(),
+        valueTier: z.enum(['L1', 'L2']).optional(),
+        filePath: z.string().max(260).optional(),
+        status: z.enum(['active', 'archived', 'done', 'ready_for_codex']).optional(),
+        syncEligible: z.boolean().optional(),
+        origin: z.enum(['mobile', 'pc', 'web', 'mcp']).optional(),
+      })
+      .parse(await c.req.json());
+
+    const id = shortId('ast');
+    const ts = nowIso();
+    const title = body.title.trim();
+    const bodyMd = body.bodyMd ?? '';
+    const project = body.project?.trim() || 'general';
+    const valueTier = body.valueTier || 'L1';
+    const assetType = body.type || (valueTier === 'L2' ? 'living_doc' : 'knowledge_card');
+    const status = body.status || 'active';
+    const syncEligible = body.syncEligible === false ? 0 : 1;
+
+    const rawParts = (body.filePath || '')
+      .replace(/\\/g, '/')
+      .split('/')
+      .map((p) => p.trim())
+      .filter((p) => p && p !== '.' && p !== '..');
+    let filePath = '';
+    if (rawParts.length > 0 && rawParts[0].toLowerCase() !== 'local') {
+      filePath = rawParts.join('/');
+      if (!filePath.toLowerCase().endsWith('.md')) filePath += '.md';
+    } else {
+      const folder = valueTier === 'L2' ? `projects/${slugify(project, 'general')}` : 'inbox';
+      filePath = `${folder}/${slugify(title, 'note')}-${id.slice(-4)}.md`;
+    }
+
+    const firstMeaningfulLine = bodyMd
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l.length > 0 && !l.startsWith('---'))
+      ?.replace(/^#+\s*/, '')
+      .slice(0, 140);
+    const summary = body.summary?.trim() || firstMeaningfulLine || title;
+
+    await driver.run(
+      `INSERT INTO assets (
+         id, type, value_tier, project, file_path, title, summary, body_md,
+         data_json, rejected_options, status, version, sync_eligible, attachments,
+         created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '{}', '[]', ?, 1, ?, '[]', ?, ?)`,
+      [id, assetType, valueTier, project, filePath, title, summary, bodyMd, status, syncEligible, ts, ts]
+    );
+
+    await syncFtsForAsset(driver, { id, title, summary, body_md: bodyMd, project });
+    const op = body.origin === 'pc' ? 'pc.created' : 'created';
+    await recordSyncEvent(driver, id, op);
+    const created = await driver.get<AssetRow>('SELECT * FROM assets WHERE id = ?', [id]);
+    broadcastSse('asset.updated', { assetId: id, op, origin: body.origin || 'web', version: 1 });
+    return c.json({ ok: true, asset: created ? await hydrateAsset(driver, created) : null }, 201);
+  });
+
   api.patch('/v1/assets/:id', async (c) => {
     const driver = await getDriver(c);
     const id = c.req.param('id');
@@ -1043,6 +1110,8 @@ export function createApiApp(
         syncEligible: z.boolean().optional(),
         rejectedOptions: z.array(z.string()).optional(),
         userNote: z.string().max(5000).optional(),
+        expectedVersion: z.number().int().positive().optional(),
+        origin: z.enum(['mobile', 'pc', 'web', 'mcp']).optional(),
         englishCard: z
           .object({
             headword: z.string().optional(),
@@ -1057,6 +1126,18 @@ export function createApiApp(
 
     const row = await driver.get<AssetRow>('SELECT * FROM assets WHERE id = ?', [id]);
     if (!row) return c.json({ error: 'Not found' }, 404);
+
+    if (body.expectedVersion !== undefined && row.version !== body.expectedVersion) {
+      return c.json(
+        {
+          error: 'Version conflict',
+          code: 'VERSION_CONFLICT',
+          currentVersion: row.version,
+          asset: await hydrateAsset(driver, row),
+        },
+        409
+      );
+    }
 
     const ts = nowIso();
     const nextTitle = body.title?.trim() ?? row.title;
@@ -1140,10 +1221,10 @@ export function createApiApp(
       );
     }
 
-    const op = contentChanged ? 'edited' : `status.${nextStatus}`;
+    const op = contentChanged ? (body.origin === 'pc' ? 'pc.edited' : 'edited') : `status.${nextStatus}`;
     await recordSyncEvent(driver, id, op);
     const updated = await driver.get<AssetRow>('SELECT * FROM assets WHERE id = ?', [id]);
-    broadcastSse('asset.updated', { assetId: id, op });
+    broadcastSse('asset.updated', { assetId: id, op, origin: body.origin || 'web', version: nextVersion });
     return c.json({ ok: true, asset: updated ? await hydrateAsset(driver, updated) : null });
   });
 
@@ -1364,6 +1445,8 @@ export function createApiApp(
        VALUES (?, ?, ?, ?, NULL, NULL, 0, ?, ?)`,
       [id, kind, sourceKind, body.title.trim(), ts, ts]
     );
+    await recordSyncEvent(driver, `todo:${id}`, 'todo.created');
+    broadcastSse('todo.updated', { id, op: 'created' });
     return c.json({
       ok: true,
       todo: { id, kind, sourceKind, title: body.title.trim(), assetId: null, decisionId: null, done: false, createdAt: ts },
@@ -1399,6 +1482,8 @@ export function createApiApp(
       nowIso(),
       id,
     ]);
+    await recordSyncEvent(driver, `todo:${id}`, 'todo.updated');
+    broadcastSse('todo.updated', { id, op: 'updated', done: Boolean(nextDone) });
     return c.json({
       ok: true,
       todo: {
@@ -1420,6 +1505,8 @@ export function createApiApp(
     const existing = await driver.get<{ id: string }>('SELECT id FROM todos WHERE id = ?', [id]);
     if (!existing) return c.json({ error: 'Todo not found' }, 404);
     await driver.run('DELETE FROM todos WHERE id = ?', [id]);
+    await recordSyncEvent(driver, `todo:${id}`, 'todo.deleted');
+    broadcastSse('todo.updated', { id, op: 'deleted' });
     return c.json({ ok: true, id });
   });
 
@@ -1433,12 +1520,17 @@ export function createApiApp(
     );
     const latestRow = await driver.get<{ max_seq: number | null }>('SELECT MAX(seq) AS max_seq FROM sync_events');
     const ids = Array.from(new Set(evRows.map((e) => e.asset_id)));
+    const assetIds = ids.filter((id) => !id.startsWith('todo:'));
+    const todoChanged = evRows.some((e) => e.asset_id.startsWith('todo:'));
+    const deletedAssetIds = Array.from(
+      new Set(evRows.filter((e) => e.op === 'deleted' && !e.asset_id.startsWith('todo:')).map((e) => e.asset_id))
+    );
     const assets = [];
-    for (const id of ids) {
+    for (const id of assetIds) {
       const row = await driver.get<AssetRow>('SELECT * FROM assets WHERE id = ? AND sync_eligible = 1', [id]);
       if (row) assets.push(await hydrateAsset(driver, row));
     }
-    return c.json({ since, latestSeq: latestRow?.max_seq ?? since, events: evRows, assets });
+    return c.json({ since, latestSeq: latestRow?.max_seq ?? since, events: evRows, assets, todoChanged, deletedAssetIds });
   });
 
   api.get('/v1/mcp/logs', async (c) => {
