@@ -14,6 +14,7 @@ Open-source personal AI knowledge flow · PDF/DOCX/XLSX parsing · 0-Token local
 
 **[🌐 Official Site & Download](https://flownote.zhitree.top)** ·
 **[📥 Download Android APK](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3.apk)** ·
+**[🍎 Download iOS IPA](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa)** ·
 **[📊 Interactive Architecture](https://docs.zhitree.top/architecture.html)**
 
 </div>
@@ -52,7 +53,9 @@ AI chats vanish into disconnected threads. **FlowNote** keeps one frictionless c
 - **0-Token local distillation**: TextRank + 64-bit SimHash merging avoids burning LLM tokens on casual chats.
 - **One-Pass English Card 2.0 + Evening FSRS review** with US/UK speech synthesis.
 - **Quiet Editorial Minimalist UI** tuned for mobile thumb ergonomics + sticky left-swipe delete even on expanded cards.
-- **Single codebase across Web PWA, Android APK (Capacitor), and iOS Xcode project**.
+- **Clean startup login & initial setup gate**: no embedded admin sidebar inside the mobile app. Supports **personal password login (`ADMIN_PASSWORD`, PBKDF2-SHA256 + Face ID autofill + IP rate limit)**, **5-minute one-time QR / 6-char pairing** (`control-pc.bat` or `python agent/sync.py --pair`), and self-hosted direct/token mode.
+- **Two-way local sync + localhost PC Control Console** (`127.0.0.1:3081`): optimistic-lock `expectedVersion` push, zero-overwrite `*.conflict-*.md` guard, `TODO.md` checkbox sync, and mobile foreground / 15s delta sync.
+- **Single codebase across Web PWA, Android APK (Capacitor), and automated unsigned iOS IPA** (sideload on iPhone/iPad via Sideloadly / AltStore / SideStore, or use Safari Add to Home Screen).
 - **Zero `node:` imports** in all 12 Worker-shared backend modules — runs natively on Node 24, Cloudflare Workers + D1, Vercel, and Docker.
 
 ---
@@ -122,15 +125,16 @@ python agent/sync.py --config sync.config.json
 | `start.bat` / `dev.bat` | Windows one-click production start (`:3080`) / local hot-reload dev mode |
 | `sync-pc.bat` / `control-pc.bat` / `stop-sync.bat` | Silent two-way PC sync launcher, local Control Console shortcut (`http://127.0.0.1:3081`), and clean stop script |
 | `sync.config.example.json` | Template for gitignored `sync.config.json` (`server`, `outDir`, `authToken`, `mode`, `intervalSec`, `controlPort`) |
-| `agent/sync.py` | Zero-dep two-way sync agent (`expectedVersion` optimistic locking, `*.conflict-*.md` guard, `TODO.md` checkbox sync) |
-| `agent/control_server.py` | Zero-dep localhost-only PC Control Console (`127.0.0.1:3081`, conflict resolver, todos, drag-drop upload, VS Code/Obsidian open) |
+| `agent/sync.py` | Zero-dep two-way sync agent (`expectedVersion` optimistic locking, `*.conflict-*.md` guard, `TODO.md` checkbox sync, `--pair` CLI QR) |
+| `agent/control_server.py` | Zero-dep localhost-only PC Control Console (`127.0.0.1:3081`, conflict resolver, todos, drag-drop upload, QR phone pairing, VS Code/Obsidian open) |
+| `agent/qr_svg.py` | Zero-dep pure-Python QR generator (SVG & terminal ASCII for offline phone pairing) |
 | `agent/mcp_bridge.py` | Zero-dep `stdio ↔ HTTP` MCP bridge (auto-reads `sync.config.json`) |
 | `agent/asr_local.py` | Optional offline Sherpa-ONNX / SenseVoice ASR service |
 | `deploy-cloudflare.bat` & `wrangler.jsonc` | Cloudflare Workers + D1 deployment (`api-only` + `ADMIN_HOST` + `LOCK_MODEL_SETTINGS`) |
 | `deploy-vercel.bat` & `vercel.json` | Quick Vercel preview deployment (ephemeral `/tmp` SQLite) |
 | `build-android-apk.bat` | Local Android Debug APK builder (optionally bakes in backend URL) |
 | `scripts/sync-release-docs.mjs` | Automated release doc/version sync (`README*`, `CHANGELOG.md`, `build.gradle`, `docs/architecture.html`) |
-| `.env.example` | Server environment variable template (copy to gitignored `.env`) |
+| `.env.example` | Server environment variable template (includes `ADMIN_PASSWORD` for remote login & `AUTH_TOKEN`; copy to gitignored `.env`) |
 
 ---
 

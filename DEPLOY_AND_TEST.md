@@ -210,7 +210,10 @@ url = "https://你的后端域名/mcp"
 | `capture` | 回写 | 将本地 Agent 结论直接写入 FlowNote 成卡 |
 
 > [!TIP]
-> **公网安全建议**：部署给外部人员测试前，务必在后端环境变量配置 `AUTH_TOKEN`。设置后 `/v1/*` 与 `/mcp`（`GET` 与 `POST`）都会强制校验 `Bearer <token>`（也兼容 `?token=<token>`）。
+> **公网安全与极速连接建议**：
+> - 部署给外部或公网自用前，务必配置 `AUTH_TOKEN` 与可选的 **`ADMIN_PASSWORD`**（环境变量 / Cloudflare Secret）。设完后，**人在远方无电脑**时打开 App 启动页直接用个人密码（支持 Face ID 自动填充）登录领取 Token，同 IP 连错 5 次自动锁定 5 分钟。
+> - **正在电脑前**时，双击 `control-pc.bat` 点 **「📱 连接手机」**（或运行 `python agent/sync.py --pair`）生成 5 分钟一次性二维码与 6 位短码，手机扫码/粘贴即连（本地 `127.0.0.1` 自动替换为局域网 IP）。
+> - **iPhone / iPad 试用**：① 最省事用 **Safari「添加到主屏幕」**（零签名永不过期）；② 原生体验可下载 **[FlowNote-v2.9.3-unsigned.ipa](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa)**，在 Windows/macOS 用 **Sideloadly / AltStore / SideStore** 免费 Apple ID 自签安装并开启开发者模式与证书信任。
 
 ---
 

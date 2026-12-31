@@ -14,6 +14,7 @@
 
 **[🌐 官方官网与下载](https://flownote.zhitree.top)** ·
 **[📥 下载 Android APK](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3.apk)** ·
+**[🍎 下载 iOS IPA](https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa)** ·
 **[📊 互动架构 Demo](https://docs.zhitree.top/architecture.html)**
 
 </div>
@@ -53,7 +54,7 @@
 3. **两条自动规则**：① **英语表达查询**自动生成「英语词卡 2.0」（音标、搭配、同反义、美英音朗读）并排入晚间 `21:00` FSRS 复习；② **明确指令**生成文档/卡片，原文件进入独立「📎 附件文件」列表。
 4. **高级极简 + 移动端单手优化**：温润石膏灰 + 深墨 + 线性 SVG 图标；移动端保留 `16px` 高对比排版、`42×42px` 拇指热区、以及卡片展开详情态仍可用的 sticky 左滑删除。
 5. **多引擎快语音**：`MediaRecorder` 32kbps 轻量录制，支持本地免费 Sherpa-ONNX → 云端 SenseVoice → 浏览器 `Web Speech API` 三级容灾。
-6. **单代码库全端输出**：React + Vite + Capacitor 同时产出 Web PWA、Android APK（`build-android-apk.bat`）与 iOS Xcode 工程；App 内「偏好 → 云端服务器连接」可随时切换自建或官方云端后端。
+6. **全端交付 + 启动即登录（无内置后台杂项）**：React + Vite + Capacitor 产出 **Web PWA、Android APK 与 iOS 未签名 `.ipa`**（Windows 可用 Sideloadly / AltStore / SideStore 免费自签试用，或 Safari 添加主屏幕）。启动页独立承载 **个人密码登录（Face ID 自动填充 + IP 防爆破限流）**、**5 分钟一次性扫码 / 6 位短码配对** 与自建免密/令牌接入；电脑端通过 `control-pc.bat`（`127.0.0.1:3081`）管理双向同步、冲突与手机出码。
 
 ---
 
@@ -78,7 +79,7 @@ e:/AI-Notes/zhitree/
 │   │   ├── node-driver.ts   #   Node 24 node:sqlite 驱动
 │   │   └── index.ts         #   本地 / Docker 启动入口（加载 .env）
 │   └── web/                 # 前端 React + Vite + Capacitor 原生壳
-│       ├── src/             #   App.tsx · api.ts · styles.css · 15 个组件
+│       ├── src/             #   App.tsx（纯净三栏 + 启动登录门禁）· WelcomeSetupView · QrScannerModal · api.ts · styles.css
 │       │                    #   utils/(pdfExtractor,exportHarness) · hooks · data/skills
 │       ├── dist/            #   Vite 构建产物（Web 与 App 共用）
 │       ├── capacitor.config.ts
@@ -89,7 +90,7 @@ e:/AI-Notes/zhitree/
 ├── .github/workflows/       # CI 校验 + 自动 Release APK + GitHub Pages
 ├── api/index.ts             # Vercel Serverless 入口
 ├── migrations/0001_init.sql # Cloudflare D1 初始化迁移（含 upload_texts）
-├── agent/                   # 电脑端 Python 零依赖工具集（sync.py / control_server.py / mcp_bridge.py / asr_local.py）
+├── agent/                   # 电脑端 Python 零依赖工具集（sync.py / control_server.py / qr_svg.py / mcp_bridge.py / asr_local.py）
 ├── sync.config.example.json # 电脑端同步配置模板（复制为 sync.config.json，已 gitignore）
 ├── start.bat · dev.bat · sync-pc.bat · control-pc.bat · stop-sync.bat · deploy-cloudflare.bat · deploy-vercel.bat · build-android-apk.bat
 └── wrangler.jsonc · vercel.json · Dockerfile · docker-compose.yml · .env.example
@@ -107,15 +108,16 @@ e:/AI-Notes/zhitree/
 | `control-pc.bat` | 打开极简本地 PC Control 控制台（`http://127.0.0.1:3081`）：管今日待办/拍板、看冲突处理、检索/微调 Markdown（`Ctrl+S` 即时推回手机）、一键用 VS Code / Obsidian 打开 |
 | `stop-sync.bat` | 一键停止 `sync-pc.bat` / `control-pc.bat` 启动的后台进程并清理 `sync.pid` |
 | `sync.config.example.json` | 同步配置模板（字段：`server` / `outDir` / `authToken` / `mode` / `intervalSec` / `controlPort`）；复制为 `sync.config.json`（已 gitignore） |
-| `agent/sync.py` | 零依赖**双向同步**核心：支持乐观锁 `expectedVersion` 推送、新建 `.md` 自动回写 Frontmatter、双端冲突另存 `*.conflict-*.md`（绝不覆盖）、`TODO.md` 勾选双向同步 |
-| `agent/control_server.py` | 零依赖本地 PC Control 控制台服务端（仅监听 `127.0.0.1`，默认端口 `3081`，可独立运行或随 `sync.py --watch` 启动） |
+| `agent/sync.py` | 零依赖**双向同步**核心：支持乐观锁 `expectedVersion` 推送、新建 `.md` 自动回写 Frontmatter、双端冲突另存 `*.conflict-*.md`（绝不覆盖）、`TODO.md` 勾选双向同步及 `--pair` 终端出码 |
+| `agent/control_server.py` | 零依赖本地 PC Control 控制台服务端（仅监听 `127.0.0.1`，默认端口 `3081`，含「📱 连接手机」二维码出码与冲突解决） |
+| `agent/qr_svg.py` | 零依赖纯 Python 离线 QR Code 生成器（支持 SVG 与终端 ASCII 二维码，供控制台与 `--pair` 出码） |
 | `agent/mcp_bridge.py` | 零依赖 `stdio ↔ HTTP` MCP 桥接器；默认自动读取 `sync.config.json`，无需重复填 URL 与 Token |
 | `agent/asr_local.py` | 可选免费本地离线语音转写服务（Sherpa-ONNX / SenseVoice） |
 | `deploy-cloudflare.bat` & `wrangler.jsonc` | Cloudflare Workers + D1 一键部署（默认 `WEB_UI_MODE=api-only`，可配 `ADMIN_HOST` / `LOCK_MODEL_SETTINGS`） |
 | `deploy-vercel.bat` & `vercel.json` | Vercel 快速预览部署（`/tmp` 临时 SQLite，适合临时演示） |
 | `build-android-apk.bat` | 本地构建 Android Debug APK（可传后端域名直接内置进安装包） |
 | `scripts/sync-release-docs.mjs` | 发版自动同步脚本：更新版本号、`README.md`、`README_EN.md`、`CHANGELOG.md`、`build.gradle` 与 `docs/architecture.html` |
-| `.env.example` | 后端环境变量模板（复制为 `.env`，已 gitignore） |
+| `.env.example` | 后端环境变量模板（含 `ADMIN_PASSWORD` 远方密码登录与 `AUTH_TOKEN`，复制为 `.env`，已 gitignore） |
 
 ---
 

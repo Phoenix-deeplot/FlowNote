@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   fetchAssets,
-  fetchHealth,
-  fetchMcpLogs,
   fetchMessages,
   fetchReviewNext,
   fetchSettings,
@@ -13,19 +11,18 @@ import {
   isNativeApp,
   resolveDecision,
   saveMessageAsCard,
+  saveSettings,
   sendMessage,
+  setAuthToken,
   setHighlight,
   subscribeEvents,
-  type HealthStatus,
 } from './api';
 import { AssetsView } from './components/AssetsView';
-import { BackendPanel } from './components/BackendPanel';
 import { ExportModal, type ExportTarget } from './components/ExportModal';
 import {
   FlowLogoMark,
   IconCards,
   IconChat,
-  IconMonitor,
   IconMoon,
   IconSliders,
   IconToday,
@@ -34,10 +31,10 @@ import { ImageLightbox } from './components/ImageLightbox';
 import { SettingsModal } from './components/SettingsModal';
 import { StreamView } from './components/StreamView';
 import { TodayView } from './components/TodayView';
+import { WelcomeSetupView, type InitialPrefs } from './components/WelcomeSetupView';
 import type {
   AssetItem,
   Attachment,
-  McpLog,
   MessagePill,
   ProviderPreset,
   PublicSettings,
@@ -60,15 +57,12 @@ export function App() {
   const [messages, setMessages] = useState<StreamMessage[]>([]);
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [uploads, setUploads] = useState<UploadFile[]>([]);
-  const [mcpLogs, setMcpLogs] = useState<McpLog[]>([]);
   const [tonightCards, setTonightCards] = useState<ReviewCard[]>([]);
   const [totalReviewCards, setTotalReviewCards] = useState(0);
   const [reviewHour, setReviewHour] = useState(21);
   const [isEvening, setIsEvening] = useState(false);
 
   const [todos, setTodos] = useState<TodoItem[]>([]);
-  const [health, setHealth] = useState<HealthStatus | null>(null);
-  const [showBackend, setShowBackend] = useState(true);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [presets, setPresets] = useState<ProviderPreset[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -78,8 +72,9 @@ export function App() {
   const [exportTarget, setExportTarget] = useState<ExportTarget | null>(null);
   const [previewImgUrl, setPreviewImgUrl] = useState<string | null>(null);
   const [serverVersion, setServerVersion] = useState(0);
-  const [authNeeded, setAuthNeeded] = useState(false);
-  const autoOpenedAuthRef = useRef(false);
+  const [bootState, setBootState] = useState<'checking' | 'setup' | 'ready'>('checking');
+  const [setupReason, setSetupReason] = useState('');
+  const pendingInitialPrefsRef = useRef<InitialPrefs | null>(null);
   const [toast, setToast] = useState('');
 
   const showToast = useCallback((msg: string) => {
@@ -91,13 +86,11 @@ export function App() {
 
   const refreshSideData = useCallback(async () => {
     try {
-      const [a, u, r, t, ml, h] = await Promise.all([
+      const [a, u, r, t] = await Promise.all([
         fetchAssets(),
         fetchUploads(),
         fetchReviewNext(),
         fetchTodos(),
-        fetchMcpLogs(),
-        fetchHealth(),
       ]);
       setAssets(a);
       setUploads(u);
@@ -106,8 +99,6 @@ export function App() {
       setReviewHour(r.reviewHour ?? 21);
       setIsEvening(Boolean(r.isEvening));
       setTodos(t);
-      setMcpLogs(ml);
-      setHealth(h);
 
       if (!autoFocusedEveningRef.current && r.isEvening && (r.tonightCards?.length || 0) > 0) {
         setTodaySubTab('review');
@@ -119,40 +110,55 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     void (async () => {
+      setBootState('checking');
       if (isNativeApp() && !getApiBaseUrl()) {
-        setAuthNeeded(true);
-        if (!autoOpenedAuthRef.current) {
-          autoOpenedAuthRef.current = true;
-          setSettingsOpen(true);
+        if (!cancelled) {
+          setSetupReason('首次启动，请连接云端或自建服务器');
+          setBootState('setup');
         }
         return;
       }
       try {
         const [msgs, st] = await Promise.all([fetchMessages(), fetchSettings()]);
+        if (cancelled) return;
+        let nextSettings = st.settings;
+        const pendingPrefs = pendingInitialPrefsRef.current;
+        if (pendingPrefs) {
+          pendingInitialPrefsRef.current = null;
+          try {
+            const saved = await saveSettings(pendingPrefs);
+            nextSettings = saved.settings;
+          } catch {
+            // keep existing server settings if applying optional prefs fails
+          }
+        }
         setMessages(msgs);
-        setSettings(st.settings);
-        setReviewHour(st.settings.reviewHour ?? 21);
+        setSettings(nextSettings);
+        setReviewHour(nextSettings.reviewHour ?? 21);
         setPresets(st.presets);
-        setAuthNeeded(false);
+        setSetupReason('');
+        setBootState('ready');
+        await refreshSideData();
       } catch (err) {
+        if (cancelled) return;
         const msg = err instanceof Error ? err.message : String(err);
         if (/unauthorized|401/i.test(msg)) {
-          setAuthNeeded(true);
-          if (!autoOpenedAuthRef.current) {
-            autoOpenedAuthRef.current = true;
-            setSettingsOpen(true);
-          }
+          setSetupReason('需要登录或配对以连接服务器');
         } else {
-          showToast(`连接后端失败：${msg}`);
+          setSetupReason(`连接服务器失败：${msg}`);
         }
+        setBootState('setup');
       }
-      await refreshSideData();
     })();
-  }, [refreshSideData, showToast, serverVersion]);
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshSideData, serverVersion]);
 
   useEffect(() => {
-    if (isNativeApp() && !getApiBaseUrl()) return;
+    if (bootState !== 'ready') return;
     return subscribeEvents((ev, data) => {
       if (ev === 'pill.updated') {
         const seq = Number(data.seq);
@@ -205,10 +211,10 @@ export function App() {
         void refreshSideData();
       }
     });
-  }, [refreshSideData, showToast, serverVersion]);
+  }, [refreshSideData, showToast, serverVersion, bootState]);
 
   const checkDeltaSync = useCallback(async () => {
-    if (isNativeApp() && !getApiBaseUrl()) return;
+    if (bootState !== 'ready') return;
     if (deltaBusyRef.current) return;
     deltaBusyRef.current = true;
     try {
@@ -243,10 +249,11 @@ export function App() {
     } finally {
       deltaBusyRef.current = false;
     }
-  }, [refreshSideData, showToast]);
+  }, [refreshSideData, showToast, bootState]);
 
   // Active delta sync for mobile & Cloudflare Workers (foreground resume + 15s visible poll)
   useEffect(() => {
+    if (bootState !== 'ready') return;
     void checkDeltaSync();
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -273,7 +280,7 @@ export function App() {
       window.removeEventListener('online', onFocusOrOnline);
       if (timer) window.clearInterval(timer);
     };
-  }, [checkDeltaSync, settings?.syncMode, serverVersion]);
+  }, [checkDeltaSync, settings?.syncMode, serverVersion, bootState]);
 
   // Periodic background sync obeying user's configured syncMode & syncIntervalMin
   useEffect(() => {
@@ -475,9 +482,54 @@ export function App() {
   const openTodosCount = todos.filter((t) => !t.done).length;
   const todayBadgeCount = openTodosCount + (isEvening ? tonightCards.length : 0);
 
+  const handleLogout = () => {
+    setAuthToken('');
+    setSettings(null);
+    setMessages([]);
+    setAssets([]);
+    setUploads([]);
+    setTodos([]);
+    setTonightCards([]);
+    syncInitializedRef.current = false;
+    lastSyncSeqRef.current = 0;
+    setSettingsOpen(false);
+    setSetupReason('已退出登录，请重新登录或切换服务器');
+    setBootState('setup');
+  };
+
+  if (bootState === 'checking') {
+    return (
+      <div className="welcome-backdrop">
+        <div className="welcome-splash">
+          <span className="brand-logo-svg" aria-hidden="true">
+            <FlowLogoMark size={44} />
+          </span>
+          <div className="welcome-title">流记 <span className="app-title-en">FlowNote</span></div>
+          <div className="welcome-sub">正在连接流记服务…</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (bootState === 'setup') {
+    return (
+      <>
+        <WelcomeSetupView
+          reason={setupReason}
+          onAuthenticated={(prefs) => {
+            pendingInitialPrefsRef.current = prefs ?? null;
+            setServerVersion((v) => v + 1);
+          }}
+          onToast={showToast}
+        />
+        {toast && <div className="toast">{toast}</div>}
+      </>
+    );
+  }
+
   return (
     <div className="app-backdrop">
-      <div className={`app-workspace ${showBackend ? 'with-backend' : ''}`}>
+      <div className="app-workspace">
         <div className="app-shell">
           <header className="app-header">
             <div className="brand-wrap">
@@ -491,7 +543,7 @@ export function App() {
                 <div className="app-subtitle">
                   {settings?.hasChatApiKey
                     ? settings.chatModel
-                    : '本地体验模式 · 后台可配密钥'}
+                    : '未配置对话模型 · 点击偏好设置'}
                 </div>
               </div>
             </div>
@@ -515,14 +567,6 @@ export function App() {
                   待拍板 {pendingDecisions}
                 </button>
               )}
-              <button
-                type="button"
-                className={`settings-btn icon-label desktop-only ${showBackend ? 'active' : ''}`}
-                onClick={() => setShowBackend((v) => !v)}
-              >
-                <IconMonitor size={14} />
-                <span>后台</span>
-              </button>
               <button type="button" className="settings-btn icon-label" onClick={() => setSettingsOpen(true)}>
                 <IconSliders size={14} />
                 <span>偏好</span>
@@ -531,22 +575,6 @@ export function App() {
           </header>
 
           <main className="app-main">
-            {(authNeeded || (isNativeApp() && !getApiBaseUrl())) && (
-              <div className="warn-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span>
-                  {isNativeApp() && !getApiBaseUrl()
-                    ? '需要连接后端服务，支持密码登录或扫码配对。'
-                    : '需要登录或配对以连接后端。'}
-                </span>
-                <button
-                  type="button"
-                  className="pill"
-                  onClick={() => setSettingsOpen(true)}
-                >
-                  🔐 密码登录 / 扫码连接
-                </button>
-              </div>
-            )}
             {tab === 'record' && (
               <StreamView
                 messages={messages}
@@ -617,25 +645,6 @@ export function App() {
 
           {toast && <div className="toast">{toast}</div>}
         </div>
-
-        {showBackend && (
-          <BackendPanel
-            health={health}
-            assets={assets}
-            uploads={uploads}
-            mcpLogs={mcpLogs}
-            tonightCount={tonightCards.length}
-            settings={settings}
-            presets={presets}
-            onSettingsSaved={(next) => {
-              setSettings(next);
-              setReviewHour(next.reviewHour ?? 21);
-              void refreshSideData();
-            }}
-            onToast={showToast}
-            onRefresh={refreshSideData}
-          />
-        )}
       </div>
 
       <ExportModal
@@ -660,10 +669,11 @@ export function App() {
           void refreshSideData();
         }}
         onServerChanged={() => {
-          setAuthNeeded(false);
           setSettings(null);
+          setSettingsOpen(false);
           setServerVersion((v) => v + 1);
         }}
+        onLogout={handleLogout}
         onToast={showToast}
       />
     </div>

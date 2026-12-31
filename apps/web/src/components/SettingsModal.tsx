@@ -27,6 +27,7 @@ export function SettingsModal({
   onClose,
   onSaved,
   onServerChanged,
+  onLogout,
   onToast,
 }: {
   open: boolean;
@@ -35,6 +36,7 @@ export function SettingsModal({
   onClose: () => void;
   onSaved: (next: PublicSettings) => void;
   onServerChanged?: () => void;
+  onLogout?: () => void;
   onToast: (msg: string) => void;
 }) {
   const [connectMode, setConnectMode] = useState<ConnectMode>('password');
@@ -533,18 +535,23 @@ export function SettingsModal({
                   <span>英语查询后自动生成「词卡 2.0」并排入晚间复习</span>
                 </label>
 
-                <div className="modal-actions">
-                  <button type="button" className="primary-btn" disabled={saving} onClick={() => void handleSavePrefs()}>
+                <div className="modal-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" className="primary-btn" style={{ flex: 1 }} disabled={saving} onClick={() => void handleSavePrefs()}>
                     {saving ? '保存中…' : '保存偏好'}
                   </button>
+                  {onLogout && (
+                    <button type="button" className="secondary-btn" onClick={onLogout}>
+                      退出登录 / 切换服务器
+                    </button>
+                  )}
                 </div>
 
                 <div className="backend-tip-card">
                   <span>
-                    API Key 已收归后端（电脑端「<strong>后台 → 模型与密钥</strong>」或 <code>.env</code>）；同步脚本 <code>python agent/sync.py --watch</code> 会自动遵循上方同步频率。
+                    模型 API Key 与个人密码保存在服务端，可在下方高级选项或 <code>.env</code> 中配置；电脑端同步脚本会遵循上方频率。
                   </span>
                   <button type="button" className="link-btn" onClick={() => setShowAdvanced((v) => !v)}>
-                    {showAdvanced ? '收起后端密钥配置 ▴' : '应急：展开修改后端密钥 ▾'}
+                    {showAdvanced ? '收起模型密钥配置 ▴' : '高级：模型密钥与配对管理 ▾'}
                   </button>
                 </div>
 

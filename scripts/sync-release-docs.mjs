@@ -64,6 +64,7 @@ const bare = tag.slice(1);
 const date = new Date().toISOString().slice(0, 10);
 const repoUrl = `https://github.com/${opts.repo}`;
 const apkUrl = `${repoUrl}/releases/download/${tag}/FlowNote-${tag}.apk`;
+const ipaUrl = `${repoUrl}/releases/download/${tag}/FlowNote-${tag}-unsigned.ipa`;
 
 const summary = [];
 
@@ -109,10 +110,15 @@ for (const docPath of ['README.md', 'README_EN.md']) {
     const nextApk = cur.replace(apkRe, apkUrl);
     if (nextApk !== cur) { hits++; cur = nextApk; }
 
+    const ipaRe = /https:\/\/github\.com\/[^/\s)]+\/[^/\s)]+\/releases\/download\/v[^/\s)]+\/FlowNote-v[^/\s)]+-unsigned\.ipa/g;
+    const nextIpa = cur.replace(ipaRe, ipaUrl);
+    if (nextIpa !== cur) { hits++; cur = nextIpa; }
+
     for (const [k, v] of [
       ['FLOWNOTE_VERSION', tag],
       ['FLOWNOTE_DATE', date],
       ['FLOWNOTE_APK_URL', apkUrl],
+      ['FLOWNOTE_IPA_URL', ipaUrl],
       ['FLOWNOTE_REPO_URL', repoUrl],
       ['FLOWNOTE_CLOUD_URL', opts.cloudUrl],
     ]) {

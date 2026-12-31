@@ -1352,25 +1352,25 @@
 
     <!-- 1. Hero -->
     <section class="hero">
-      <div class="hero-badge"><span class="dot"></span><span>FLOWNOTE V2.9.1 · FULLSTACK DEPLOY · ANDROID APK &amp; IOS · PDF/DOCX/XLSX · DEEPSEEK &amp; MCP SYNC</span></div>
+      <div class="hero-badge"><span class="dot"></span><span>FLOWNOTE V2.9.3 · ANDROID APK &amp; IOS IPA · TWO-WAY SYNC · PC CONTROL CONSOLE · PASSWORD &amp; QR PAIRING</span></div>
       <h1>一句话看懂流记：<br /><span class="accent">手机极简输入拍照，后端集中管密钥与沉淀</span></h1>
       <p class="hero-lead">
         你只管往<strong>唯一一条连续记录流</strong>里丢碎片（打字、专家 Skill 胶囊、32kbps 轻语音、<strong>现场拍照识图</strong>、<strong>PDF / Word / Excel 文档</strong>）；
-        <strong>API Key 收归后端集中管理</strong>（<code>.env</code> / 云端 Secret），单代码库同时产出 <strong>Web PWA / Android APK / iOS Xcode 工程</strong>；
-        通过 <strong><code>sync-pc.bat</code> 同步目录</strong> 与 <strong>HTTP/stdio 双模式 MCP</strong> 无缝接入电脑端 DeepSeek、Codex 与 Cursor。
+        <strong>API Key 与个人登录密码收归后端集中管理</strong>（<code>.env</code> / 云端 Secret），单代码库同时产出 <strong>Web PWA / Android APK / iOS IPA</strong>；
+        通过 <strong><code>control-pc.bat</code> 双向同步控制台</strong> 与 <strong>HTTP/stdio 双模式 MCP</strong> 无缝接入电脑端 DeepSeek、Codex 与 Cursor。
       </p>
       <div style="margin:0 0 24px;padding:14px 16px;border-radius:14px;background:linear-gradient(90deg,#f0fdfa 0%,#eff6ff 55%,#f5f3ff 100%);border:1px solid #99f6e4;font-size:13px;line-height:1.68;color:#334155;">
-        <strong style="color:#0f766e;">🚀 v2.9.1 完整定稿摘要：</strong>
+        <strong style="color:#0f766e;">🚀 v2.9.3 完整定稿摘要：</strong>
         ① <strong>全主流文档解析</strong>：<code>.pdf</code>（前端 <code>pdfjs-dist</code> 懒加载提取文字，扫描版自动渲染首页识图）、<code>.docx/.xlsx</code>（服务端零依赖 <code>DecompressionStream</code> 转 Markdown/表格，缓存至 <code>upload_texts</code> 表）。
-        ② <strong>App 原生壳 + 三套云端部署</strong>：React + Capacitor 产出 <code>FlowNote-v2.9-debug.apk</code>（5.27 MB）与 <code>ios/App/App.xcodeproj</code>；后端支持 Cloudflare Workers + D1（免费持久化）、Docker VPS、Vercel 预览。
+        ② <strong>全端交付 + 纯净启动登录门禁</strong>：GitHub Actions 自动产出 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3.apk" target="_blank" rel="noreferrer"><code>FlowNote-v2.9.3.apk</code></a> 与 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa" target="_blank" rel="noreferrer"><code>FlowNote-v2.9.3-unsigned.ipa</code></a>（macOS Runner 自动构建）；已移除 App 内置后台侧栏，启动即进入 <code>WelcomeSetupView</code>（支持 <strong>PBKDF2 密码 + Face ID 自动填充</strong>、<strong>5 分钟一次性扫码/短码配对</strong> 与 <strong>5 次输错 IP 限流</strong>）。
         ③ <strong>高级极简 UI + 移动端单手优化</strong>：石膏灰 + 深墨 + 线性 SVG 图标，移动端保持 <code>16px</code> 高对比排版、<code>42×42px</code> 拇指热区、展开卡片仍可用的 sticky 左滑删除。
-        ④ <strong>电脑端 DeepSeek / Agent 双向闭环</strong>：<code>sync-pc.bat</code> 自动同步 <code>INDEX.md</code> / <code>TODO.md</code> / <code>uploads/*.extracted.md</code>，搭配 HTTP + <code>mcp_bridge.py</code> stdio 双模式 MCP 与 <code>AUTH_TOKEN</code> 鉴权。
+        ④ <strong>双向本地同步 + PC 本地控制台 + MCP</strong>：<code>sync.py</code> 支持乐观锁 <code>expectedVersion</code> 回推、双端冲突零覆盖另存 <code>*.conflict-*.md</code>、<code>TODO.md</code> 双向勾选与手机前台/15s 主动增量拉取；<code>control-pc.bat</code> 提供本机 <code>127.0.0.1:3081</code> 极简控制台与离线 SVG 二维码出码。
       </div>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#demo">▶ 立即体验前后端联动 Demo</a>
-        <a class="btn" href="#deploy">🚀 前后端部署与 App 打包</a>
-        <a class="btn" href="#howto">查看全天 5 步使用流程</a>
-        <a class="btn" href="#api-data">查看 REST API 与 SQLite DDL</a>
+        <a class="btn" href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3.apk" target="_blank" rel="noreferrer">📥 下载 Android APK</a>
+        <a class="btn" href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa" target="_blank" rel="noreferrer">🍎 下载 iOS IPA</a>
+        <a class="btn" href="#deploy">🚀 部署与电脑同步指南</a>
       </div>
 
       <div class="kpi-grid">
@@ -1787,9 +1787,9 @@
       <div class="section-head">
         <div>
           <div class="eyebrow">04 · FRONTEND ARCHITECTURE</div>
-          <h2 class="section-title">前端架构详解（React 19 PWA + iOS 快捷指令）</h2>
+          <h2 class="section-title">前端架构详解（React 19 + Capacitor Android / iOS / PWA）</h2>
           <p class="section-desc">
-            为什么不做原生 App？原生 App 需要 Mac/Xcode 与年费开发者账号；用 PWA 加主屏幕配合 3 个 iOS 快捷指令，即可覆盖拍照、听写、离线缓存、分享接收等几乎全部体验。
+            单套 React 代码同时输出 <strong>Web PWA、Android APK 与 iOS 未签名 IPA</strong>（GitHub Actions <code>macos-latest</code> 自动打包，无需本地 Mac）；已移除冗余 App 内置后台侧栏，启动即进入独立的 <code>WelcomeSetupView</code>（支持 <strong>PBKDF2 密码 + Face ID 自动填充</strong>、<code>QrScannerModal</code> 相机/相册离线扫码配对及自建免密直连）。
           </p>
         </div>
       </div>
@@ -2126,15 +2126,15 @@
               <text x="165" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">① 手机与网页三端（同一套 React 代码）</text>
               <rect x="38" y="66" width="254" height="52" rx="10" fill="#fff" stroke="#0d9488" stroke-width="1.4"/>
               <text x="165" y="88" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">Android 原生 APK（Capacitor）</text>
-              <text x="165" y="106" text-anchor="middle" font-size="10" fill="#0f766e">releases/FlowNote-v2.9-debug.apk (5.27 MB)</text>
+              <text x="165" y="106" text-anchor="middle" font-size="10" fill="#0f766e">FlowNote-v2.9.3.apk · GitHub Releases</text>
 
               <rect x="38" y="130" width="254" height="52" rx="10" fill="#fff" stroke="#93c5fd" stroke-width="1.4"/>
-              <text x="165" y="152" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">iPhone / 桌面 PWA &amp; iOS 工程</text>
-              <text x="165" y="170" text-anchor="middle" font-size="10" fill="#0369a1">Safari 添加主屏幕 · apps/web/ios/App.xcodeproj</text>
+              <text x="165" y="152" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">iOS IPA &amp; iPhone / 桌面 PWA</text>
+              <text x="165" y="170" text-anchor="middle" font-size="10" fill="#0369a1">FlowNote-v2.9.3-unsigned.ipa · Safari 主屏幕</text>
 
               <rect x="38" y="194" width="254" height="50" rx="10" fill="#f0fdfa" stroke="#99f6e4"/>
-              <text x="165" y="216" text-anchor="middle" font-size="10.6" font-weight="700" fill="#0f766e">App 内「偏好 → 云端服务器连接」</text>
-              <text x="165" y="233" text-anchor="middle" font-size="9.8" fill="#475569">填写后端 HTTPS 地址 + 可选 AUTH_TOKEN</text>
+              <text x="165" y="216" text-anchor="middle" font-size="10.6" font-weight="700" fill="#0f766e">启动页：密码登录（Face ID） / 扫码配对</text>
+              <text x="165" y="233" text-anchor="middle" font-size="9.8" fill="#475569">5 分钟一次性二维码 + 6 位短码 · 自建免密</text>
 
               <!-- Arrow 1 -> 2 -->
               <line x1="310" y1="140" x2="386" y2="140" stroke="#0d9488" stroke-width="2.2" marker-end="url(#dpTeal)"/>
@@ -2158,17 +2158,18 @@
 
               <!-- Arrow 2 -> 3 -->
               <line x1="692" y1="108" x2="764" y2="108" stroke="#0d9488" stroke-width="2" marker-end="url(#dpTeal)"/>
-              <text x="728" y="96" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f766e">/v1/changes</text>
+              <text x="728" y="96" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0f766e">双向 /v1/changes</text>
+              <text x="728" y="121" text-anchor="middle" font-size="8.6" fill="#64748b">409 冲突保护</text>
               <line x1="692" y1="186" x2="764" y2="186" stroke="#7c3aed" stroke-width="2" marker-end="url(#dpViolet)"/>
               <text x="728" y="174" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5b21b6">/mcp (双向)</text>
 
               <!-- Column 3: PC AI Agents -->
               <rect x="770" y="20" width="290" height="240" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
-              <text x="915" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">③ 电脑端 DeepSeek &amp; AI Agent</text>
+              <text x="915" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">③ 电脑端控制中心 &amp; AI Agent</text>
               <rect x="788" y="66" width="254" height="72" rx="10" fill="#fff" stroke="#5eead4" stroke-width="1.4"/>
-              <text x="915" y="88" text-anchor="middle" font-size="11.5" font-weight="750" fill="#0f172a">方式一：sync-pc.bat 同步目录</text>
-              <text x="915" y="106" text-anchor="middle" font-size="9.9" fill="#0f766e">INDEX.md · TODO.md · 卡片 .md</text>
-              <text x="915" y="123" text-anchor="middle" font-size="9.8" fill="#64748b">uploads/*.extracted.md · 保护 local/</text>
+              <text x="915" y="88" text-anchor="middle" font-size="11.2" font-weight="750" fill="#0f172a">control-pc.bat (127.0.0.1:3081)</text>
+              <text x="915" y="106" text-anchor="middle" font-size="9.8" fill="#0f766e">双向同步 · 冲突处理 · 扫码出码</text>
+              <text x="915" y="123" text-anchor="middle" font-size="9.6" fill="#64748b">TODO 双向勾选 · 保护 local/ 草稿</text>
 
               <rect x="788" y="150" width="254" height="94" rx="10" fill="#fff" stroke="#c4b5fd" stroke-width="1.4"/>
               <text x="915" y="172" text-anchor="middle" font-size="11.5" font-weight="750" fill="#5b21b6">方式二：MCP 5 工具双向闭环</text>
@@ -2208,11 +2209,11 @@
 │   │
 │   └── web/                 # 前端 React + Vite + Capacitor 原生壳
 │       ├── src/
-│       │   ├── App.tsx      #   主壳（记录 / 卡片 / 今日 / 后台分屏）
-│       │   ├── api.ts       #   可配置跨源 API 客户端 + SSE
-│       │   ├── styles.css   #   高级极简 + 移动端专属触控层
-│       │   ├── components/  #   15 个 UI 组件（Stream / Assets /
-│       │   │                #   Todo / Review / Camera / Export 等）
+│       │   ├── App.tsx      #   启动登录门禁 + 纯净三栏（记录 / 卡片 / 今日，无内置后台）
+│       │   ├── api.ts       #   跨源 API · 增量同步 · 密码登录与配对兑换
+│       │   ├── styles.css   #   高级极简 + 移动端触控层 + WelcomeSetup 样式
+│       │   ├── components/  #   WelcomeSetupView · QrScannerModal · Stream /
+│       │   │                #   Assets / Todo / Review / Camera / Export 等
 │       │   ├── utils/       #   pdfExtractor.ts (懒加载) · exportHarness.ts
 │       │   ├── hooks/       #   useVoiceRecorder.ts（32kbps 轻语音）
 │       │   └── data/        #   skills.ts（专家 Skill 模板库）
@@ -2227,14 +2228,17 @@
 ├── scripts/sync-release-docs.mjs # 发版自动同步版本号 / README / CHANGELOG
 ├── .github/workflows/       # ci.yml · release.yml · pages.yml
 ├── agent/                   # 电脑端 Python 零依赖工具集
-│   ├── sync.py              #   增量投影（--init 向导 / --gen-token / 自动读 sync.config.json）
+│   ├── sync.py              #   双向同步（乐观锁 / 冲突另存 / TODO 双向 / --pair）
+│   ├── control_server.py    #   本地 PC Control 控制台（127.0.0.1:3081 · 扫码出码）
+│   ├── qr_svg.py            #   纯 Python 离线 QR Code 生成器（SVG / ASCII）
 │   ├── mcp_bridge.py        #   stdio ↔ HTTP MCP 桥接器（自动读 sync.config.json）
 │   └── asr_local.py         #   可选本地离线 SenseVoice 语音服务
 ├── data/zhitree.sqlite      # 本地 / Docker 持久化数据库（已 gitignore）
-├── releases/                # 预编译安装包产出（APK 通过 GitHub Releases 分发）
-│   └── FlowNote-v2.9-debug.apk
+├── releases/                # 预编译安装包产出（GitHub Releases 分发）
+│   ├── FlowNote-v2.9.3.apk
+│   └── FlowNote-v2.9.3-unsigned.ipa
 ├── sync.config.example.json # 电脑端同步配置模板（复制为 sync.config.json，已 gitignore）
-├── start.bat · dev.bat · sync-pc.bat · stop-sync.bat
+├── start.bat · dev.bat · sync-pc.bat · control-pc.bat · stop-sync.bat
 ├── deploy-cloudflare.bat · deploy-vercel.bat · build-android-apk.bat
 └── wrangler.jsonc · vercel.json · Dockerfile · docker-compose.yml · .env.example</pre>
 
@@ -2318,26 +2322,25 @@ curl https://你的后端域名/mcp</pre>
       <div class="deploy-grid-2">
         <div class="deploy-card" style="--d-color: var(--emerald);">
           <h3><span>📱 移动端 App 打包与内测分发</span><span class="chip chip-teal">Android + iOS</span></h3>
-          <p>采用 <strong>React + Capacitor</strong> 原生壳，100% 复用 v2.9.1 全功能。已预编译 <code>releases/FlowNote-v2.9-debug.apk</code>（5.27 MB）并生成 iOS Xcode 工程。</p>
-          <pre class="cmd-pre"># 方式 1：直接发通用 APK 给测试者
-# 装好后点 App 右上角「偏好 → 云端服务器连接」填入域名
+          <p>采用 <strong>React + Capacitor</strong> 原生壳，100% 复用 v2.9.3 全功能。GitHub Actions 自动构建发布 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3.apk" target="_blank" rel="noreferrer"><strong>Android APK</strong></a> 与 <a href="https://github.com/Phoenix-deeplot/FlowNote/releases/download/v2.9.3/FlowNote-v2.9.3-unsigned.ipa" target="_blank" rel="noreferrer"><strong>iOS 未签名 IPA</strong></a>。</p>
+          <pre class="cmd-pre"># Android：下载 FlowNote-v2.9.3.apk 安装
+# 打开即进入「密码登录 / 扫码配对 / 自建免密」启动页
 
-# 方式 2：打出内置后端地址的免配置 APK
-build-android-apk.bat https://你的后端域名
+# iPhone / iPad（无需 Mac）：下载 FlowNote-v2.9.3-unsigned.ipa
+# Windows/macOS 用 Sideloadly / AltStore / SideStore 免费 Apple ID 签名
+# 或用 Safari 打开 HTTPS 入口 → 分享 → 添加到主屏幕（免签名零过期）
 
-# iPhone 内测（立即可用）
-# Safari 打开 HTTPS 后端地址 → 分享 → 添加到主屏幕
-
-# 原生 iOS 编译（macOS + Xcode）
-cd apps/web &amp;&amp; npx cap open ios</pre>
+# 自定义内置后端地址打包（Android）：
+build-android-apk.bat https://你的后端域名</pre>
         </div>
 
         <div class="deploy-card" style="--d-color: var(--violet);">
-          <h3><span>💻 电脑端 DeepSeek / Codex / MCP 接入</span><span class="chip chip-violet">双向闭环</span></h3>
-          <p><strong>单向读文件</strong>运行 <code>sync-pc.bat</code> 自动投影 <code>INDEX.md</code>、<code>TODO.md</code>、卡片与 <code>uploads/*.extracted.md</code>；<strong>双向任务回流</strong>直连 <code>/mcp</code>（HTTP 或 stdio 桥接）。</p>
-          <pre class="cmd-pre"># 1. 生成 AUTH_TOKEN 并导出/引导生成 sync.config.json
-python agent/sync.py --init      # 或后端点「一键生成」并导出
-sync-pc.bat                      # 自动读取 sync.config.json 同步
+          <h3><span>💻 电脑端双向同步、控制台与 MCP 接入</span><span class="chip chip-violet">双向闭环</span></h3>
+          <p><strong>双向同步与控制台</strong>双击 <code>control-pc.bat</code> 启动 <code>127.0.0.1:3081</code>（乐观锁推送、冲突另存、<code>TODO.md</code> 双向勾选与手机扫码出码）；<strong>MCP</strong> 直连 <code>/mcp</code>（HTTP / stdio）。</p>
+          <pre class="cmd-pre"># 1. 生成配置并启动后台双向同步 + 本地 PC 控制台
+python agent/sync.py --init      # 首次向导（或 App 导出 sync.config.json）
+control-pc.bat                   # 启动双向同步并打开 http://127.0.0.1:3081
+python agent/sync.py --pair      # 命令行直接打印手机扫码 ASCII 二维码
 
 # 2. HTTP MCP 配置（Cursor / Cherry Studio / Claude）
 { "mcpServers": { "flownote": {
