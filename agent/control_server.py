@@ -438,6 +438,7 @@ CONTROL_HTML = r"""<!doctype html>
       </div>
     </div>
     <div class="actions">
+      <button class="btn" id="pairBtn" type="button">📱 连接手机</button>
       <button class="btn" id="openRootBtn" type="button">📂 打开目录</button>
       <button class="btn" id="newNoteBtn" type="button">＋ 新建笔记</button>
       <button class="btn teal" id="syncBtn" type="button">↻ 立即双向同步</button>
@@ -545,6 +546,25 @@ CONTROL_HTML = r"""<!doctype html>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
         <button class="btn" id="cancelNewBtn" type="button">取消</button>
         <button class="btn teal" id="confirmNewBtn" type="button">创建并保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="pairModal">
+    <div class="modal" style="text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">📱 扫码 / 短码连接手机</h3>
+        <button class="btn sm" id="closePairBtn" type="button">×</button>
+      </div>
+      <div id="pairQrBox" style="display:grid;place-items:center;min-height:190px;padding:10px;background:#fafaf9;border:1px solid var(--border);border-radius:12px;">
+        <span style="color:var(--ink-3);font-size:12.5px;">正在生成 5 分钟一次性二维码…</span>
+      </div>
+      <div style="font-size:28px;font-weight:800;letter-spacing:0.12em;color:var(--teal);font-family:ui-monospace,Consolas,monospace;" id="pairCodeTxt">------</div>
+      <div style="font-size:12px;color:var(--ink-2);" id="pairCountdown">有效期 5 分钟 · 用完即毁</div>
+      <div style="font-size:11.5px;color:var(--ink-3);word-break:break-all;background:var(--subtle);padding:6px 10px;border-radius:8px;border:1px solid var(--border);" id="pairServerTxt">-</div>
+      <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <button class="btn" id="refreshPairBtn" type="button">↻ 刷新配对码</button>
+        <button class="btn teal" id="copyPairUriBtn" type="button">📋 复制配对口令</button>
       </div>
     </div>
   </div>
@@ -976,6 +996,52 @@ document.getElementById('confirmNewBtn').onclick = async () => {
   }
 };
 
+// Pair modal
+const pairModal = document.getElementById('pairModal');
+let pairTimer = 0;
+let currentPairUri = '';
+async function openPairModal() {
+  pairModal.classList.add('show');
+  document.getElementById('pairQrBox').innerHTML = '<span style="color:var(--ink-3);font-size:12.5px;">正在生成 5 分钟一次性二维码…</span>';
+  document.getElementById('pairCodeTxt').textContent = '------';
+  clearInterval(pairTimer);
+  try {
+    const res = await api('/api/pair/create', { method: 'POST' });
+    currentPairUri = res.pairUri || '';
+    document.getElementById('pairQrBox').innerHTML = res.qrSvg || '';
+    document.getElementById('pairCodeTxt').textContent = res.formattedCode || res.code;
+    document.getElementById('pairServerTxt').textContent = '目标后端：' + res.pairServer;
+    let left = Number(res.expiresInSec || 300);
+    const tick = () => {
+      if (left <= 0) {
+        clearInterval(pairTimer);
+        document.getElementById('pairCountdown').textContent = '已过期，请点击「刷新配对码」';
+        return;
+      }
+      const m = Math.floor(left / 60);
+      const s = String(left % 60).padStart(2, '0');
+      document.getElementById('pairCountdown').textContent = `剩余 ${m}:${s} · 一次性有效，用完即毁`;
+      left -= 1;
+    };
+    tick();
+    pairTimer = setInterval(tick, 1000);
+  } catch (err) {
+    document.getElementById('pairQrBox').innerHTML = `<span style="color:var(--red);font-size:12.5px;">生成失败：${esc(err.message)}</span>`;
+  }
+}
+document.getElementById('pairBtn').onclick = openPairModal;
+document.getElementById('refreshPairBtn').onclick = openPairModal;
+document.getElementById('closePairBtn').onclick = () => { pairModal.classList.remove('show'); clearInterval(pairTimer); };
+document.getElementById('copyPairUriBtn').onclick = async () => {
+  if (!currentPairUri) return;
+  try {
+    await navigator.clipboard.writeText(currentPairUri);
+    toast('已复制配对口令，粘贴到手机 App 即可 2 秒连接');
+  } catch {
+    toast('复制失败，请手动复制');
+  }
+};
+
 // Initial load & light background refresh
 Promise.all([loadStatus(), loadFiles(), loadTodos(), loadDecisions()]);
 setInterval(() => {
@@ -1207,6 +1273,37 @@ def _make_handler(ctx: ControlContext):
             path = parsed.path
             try:
                 body = self._read_json_body()
+
+                if path == "/api/pair/create":
+                    st_p, resp_p = sync_mod.http_request_json(
+                        "POST", f"{ctx.server}/v1/auth/pair/create", payload={}, token=ctx.token
+                    )
+                    if st_p != 200 or not resp_p.get("code"):
+                        self._send_json(st_p if st_p >= 400 else 500, {"error": resp_p.get("error") or "生成配对码失败"})
+                        return
+                    code = str(resp_p["code"])
+                    pair_server = sync_mod.resolve_pair_server_url(ctx.server)
+                    pair_uri = f"flownote://pair?s={urllib.parse.quote(pair_server, safe=':/')}&c={code}"
+                    agent_dir = str(Path(__file__).resolve().parent)
+                    if agent_dir not in sys.path:
+                        sys.path.insert(0, agent_dir)
+                    import qr_svg
+
+                    svg = qr_svg.render_qr_svg(pair_uri, box_size=6, border=2)
+                    self._send_json(
+                        200,
+                        {
+                            "ok": True,
+                            "code": code,
+                            "formattedCode": str(resp_p.get("formattedCode") or f"{code[:3]}-{code[3:]}"),
+                            "pairServer": pair_server,
+                            "pairUri": pair_uri,
+                            "qrSvg": svg,
+                            "expiresInSec": int(resp_p.get("expiresInSec") or 300),
+                            "authTokenEnabled": bool(resp_p.get("authTokenEnabled")),
+                        },
+                    )
+                    return
 
                 if path == "/api/sync":
                     res = sync_mod.sync_once(ctx.server, ctx.out_dir, ctx.token)

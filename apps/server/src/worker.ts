@@ -30,6 +30,7 @@ export type WorkerEnv = {
   ASR_MODEL?: string;
   LOCAL_ASR_URL?: string;
   AUTH_TOKEN?: string;
+  ADMIN_PASSWORD?: string;
 };
 
 let schemaReady = false;
@@ -117,6 +118,7 @@ const api = createApiApp(
       ASR_MODEL: env.ASR_MODEL,
       LOCAL_ASR_URL: env.LOCAL_ASR_URL,
       AUTH_TOKEN: env.AUTH_TOKEN,
+      ADMIN_PASSWORD: env.ADMIN_PASSWORD,
       LOCK_MODEL_SETTINGS: env.LOCK_MODEL_SETTINGS,
     };
   }

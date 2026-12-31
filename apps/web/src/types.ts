@@ -165,6 +165,7 @@ export type PublicSettings = {
   syncIntervalMin: number;
   syncHour: number;
   authTokenEnabled: boolean;
+  authPasswordEnabled?: boolean;
 };
 
 export type ProviderPreset = {

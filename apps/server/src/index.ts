@@ -101,6 +101,7 @@ app.route(
       ASR_MODEL: process.env.ASR_MODEL,
       LOCAL_ASR_URL: process.env.LOCAL_ASR_URL,
       AUTH_TOKEN: process.env.AUTH_TOKEN,
+      ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
     })
   )
 );

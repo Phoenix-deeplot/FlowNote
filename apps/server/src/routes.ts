@@ -40,6 +40,7 @@ import {
   isModelSettingsLocked,
   stripPlatformModelPatch,
   updateSettings,
+  verifyAdminPassword,
   type EnvSeed,
 } from './settings.ts';
 import {
@@ -130,7 +131,101 @@ const settingsPatchSchema = z.object({
   clearImageApiKey: z.boolean().optional(),
   clearAsrApiKey: z.boolean().optional(),
   clearAuthToken: z.boolean().optional(),
+  authPassword: z.string().min(4).max(128).optional(),
+  clearAuthPassword: z.boolean().optional(),
 });
+
+const PAIR_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const PAIR_TTL_SEC = 300;
+const AUTH_RL_MAX_FAILS = 5;
+const AUTH_RL_WINDOW_MS = 5 * 60 * 1000;
+
+function getClientIp(c: Context): string {
+  const cf = (c.req.header('cf-connecting-ip') || '').trim();
+  if (cf) return cf;
+  const xff = (c.req.header('x-forwarded-for') || '').split(',')[0]?.trim();
+  if (xff) return xff;
+  return 'local';
+}
+
+async function authRateKey(c: Context): Promise<string> {
+  const ip = getClientIp(c);
+  const hash = await sha256Hex(new TextEncoder().encode(ip), 16);
+  return `auth_rl:${hash}`;
+}
+
+async function checkAuthRateLimit(
+  driver: SqlDriver,
+  c: Context
+): Promise<{ allowed: true } | { allowed: false; retryAfterSec: number }> {
+  const key = await authRateKey(c);
+  const row = await driver.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', [key]);
+  if (!row) return { allowed: true };
+  const state = safeJsonParse<{ fails?: number; resetAt?: number }>(row.value, {});
+  const now = Date.now();
+  if (!state.resetAt || now >= state.resetAt) return { allowed: true };
+  if ((state.fails ?? 0) >= AUTH_RL_MAX_FAILS) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((state.resetAt - now) / 1000)) };
+  }
+  return { allowed: true };
+}
+
+async function recordAuthFailure(driver: SqlDriver, c: Context): Promise<void> {
+  const key = await authRateKey(c);
+  const row = await driver.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', [key]);
+  const now = Date.now();
+  const prev = row ? safeJsonParse<{ fails?: number; resetAt?: number }>(row.value, {}) : {};
+  const active = prev.resetAt && now < prev.resetAt;
+  const next = {
+    fails: active ? (prev.fails ?? 0) + 1 : 1,
+    resetAt: active ? prev.resetAt : now + AUTH_RL_WINDOW_MS,
+  };
+  await driver.run(
+    `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    [key, JSON.stringify(next), nowIso()]
+  );
+}
+
+async function clearAuthFailure(driver: SqlDriver, c: Context): Promise<void> {
+  const key = await authRateKey(c);
+  await driver.run('DELETE FROM settings WHERE key = ?', [key]);
+}
+
+async function createPairingCode(driver: SqlDriver): Promise<{
+  code: string;
+  formattedCode: string;
+  expiresAt: string;
+  expiresInSec: number;
+}> {
+  const now = Date.now();
+  // Prune expired pairing codes
+  const existing = await driver.all<{ key: string; value: string }>(
+    `SELECT key, value FROM settings WHERE key LIKE 'pair_code:%'`
+  );
+  for (const r of existing) {
+    const parsed = safeJsonParse<{ expiresAt?: number }>(r.value, {});
+    if (!parsed.expiresAt || now >= parsed.expiresAt) {
+      await driver.run('DELETE FROM settings WHERE key = ?', [r.key]);
+    }
+  }
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let code = '';
+  for (const b of bytes) code += PAIR_ALPHABET[b % PAIR_ALPHABET.length];
+  const expiresAtMs = now + PAIR_TTL_SEC * 1000;
+  await driver.run(
+    `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    [`pair_code:${code}`, JSON.stringify({ createdAt: now, expiresAt: expiresAtMs }), nowIso()]
+  );
+  return {
+    code,
+    formattedCode: `${code.slice(0, 3)}-${code.slice(3)}`,
+    expiresAt: new Date(expiresAtMs).toISOString(),
+    expiresInSec: PAIR_TTL_SEC,
+  };
+}
 
 function generateSecureToken(): string {
   const bytes = new Uint8Array(24);
@@ -444,12 +539,100 @@ export function createApiApp(
   });
 
   api.use('/v1/*', async (c, next) => {
+    if (
+      c.req.path === '/v1/auth/status' ||
+      c.req.path === '/v1/auth/login' ||
+      c.req.path === '/v1/auth/pair/claim'
+    ) {
+      return next();
+    }
     const driver = await getDriver(c);
     const s = await getSettings(driver, envOf(c));
     if (!s.authToken) return next();
     if (c.req.path === '/v1/stream/events' && (c.req.query('token') || '') === s.authToken) return next();
     if ((c.req.header('Authorization') || '') === `Bearer ${s.authToken}`) return next();
     return c.json({ error: 'Unauthorized' }, 401);
+  });
+
+  /* ---------------- Auth: Password Login & 5-Min One-Time Pairing ---------------- */
+  api.get('/v1/auth/status', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const s = await getSettings(driver, env);
+    return c.json({
+      ok: true,
+      version: '2.9.2',
+      authTokenEnabled: s.authToken.length > 0,
+      authPasswordEnabled: s.authPasswordHash.length > 0 || Boolean((env.ADMIN_PASSWORD || '').trim()),
+    });
+  });
+
+  api.post('/v1/auth/login', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const rl = await checkAuthRateLimit(driver, c);
+    if (!rl.allowed) {
+      return c.json(
+        { error: `尝试过于频繁，请 ${rl.retryAfterSec} 秒后再试`, retryAfterSec: rl.retryAfterSec },
+        429
+      );
+    }
+    const body = z.object({ password: z.string().min(1).max(128) }).parse(await c.req.json().catch(() => ({})));
+    const s = await getSettings(driver, env);
+    const hasPass = s.authPasswordHash.length > 0 || Boolean((env.ADMIN_PASSWORD || '').trim());
+    if (!hasPass) {
+      return c.json(
+        { error: '服务端尚未设置登录密码，请先在后台设置或配置 ADMIN_PASSWORD 环境变量' },
+        400
+      );
+    }
+    const ok = await verifyAdminPassword(body.password, s, env);
+    if (!ok) {
+      await recordAuthFailure(driver, c);
+      return c.json({ error: '登录密码错误' }, 401);
+    }
+    await clearAuthFailure(driver, c);
+    let token = s.authToken;
+    if (!token) {
+      token = generateSecureToken();
+      await updateSettings(driver, { authToken: token }, env);
+    }
+    return c.json({ ok: true, authToken: token, authTokenEnabled: true });
+  });
+
+  api.post('/v1/auth/pair/create', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const s = await getSettings(driver, env);
+    const pair = await createPairingCode(driver);
+    return c.json({ ok: true, ...pair, authTokenEnabled: s.authToken.length > 0 });
+  });
+
+  api.post('/v1/auth/pair/claim', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const rl = await checkAuthRateLimit(driver, c);
+    if (!rl.allowed) {
+      return c.json(
+        { error: `尝试过于频繁，请 ${rl.retryAfterSec} 秒后再试`, retryAfterSec: rl.retryAfterSec },
+        429
+      );
+    }
+    const body = z.object({ code: z.string().min(4).max(16) }).parse(await c.req.json().catch(() => ({})));
+    const norm = body.code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const key = `pair_code:${norm}`;
+    const row = await driver.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', [key]);
+    const parsed = row ? safeJsonParse<{ expiresAt?: number }>(row.value, {}) : null;
+    if (!row || !parsed?.expiresAt || Date.now() > parsed.expiresAt) {
+      if (row) await driver.run('DELETE FROM settings WHERE key = ?', [key]);
+      await recordAuthFailure(driver, c);
+      return c.json({ error: '配对码无效或已过期（5 分钟有效）' }, 401);
+    }
+    // Strictly one-time use
+    await driver.run('DELETE FROM settings WHERE key = ?', [key]);
+    await clearAuthFailure(driver, c);
+    const s = await getSettings(driver, env);
+    return c.json({ ok: true, authToken: s.authToken, authTokenEnabled: s.authToken.length > 0 });
   });
 
   /* ---------------- Settings ---------------- */
@@ -1699,6 +1882,17 @@ export function createApiApp(
     return c.json({ ok: true, authToken, settings });
   });
 
+  api.post('/admin/v1/pair/create', async (c) => {
+    const driver = await getDriver(c);
+    const env = envOf(c);
+    const s = await getSettings(driver, env);
+    if (!isAdminRequestAuthorized(c, s.authToken)) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+    const pair = await createPairingCode(driver);
+    return c.json({ ok: true, ...pair, authTokenEnabled: s.authToken.length > 0 });
+  });
+
   api.get('/admin', async (c) => {
     const driver = await getDriver(c);
     const env = envOf(c);
@@ -1765,6 +1959,7 @@ export function createApiApp(
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
       <h2 style="margin:0;">全局模型池状态</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="pairBtn" type="button">📱 生成手机配对码</button>
         <button class="btn" id="genTokBtn" type="button">一键生成 AUTH_TOKEN</button>
         <button class="btn" id="testBtn" type="button">测试模型连通性</button>
       </div>
@@ -1806,12 +2001,30 @@ async function load() {
       ['生图模型', (st.imageModel || '未配置') + (st.hasImageApiKey ? ' · ' + st.imageApiKeyMasked : '')],
       ['语音转写模型', (st.asrModel || '未配置') + (st.hasAsrApiKey ? ' · ' + st.asrApiKeyMasked : '')],
       ['API 门禁 AUTH_TOKEN', st.authTokenEnabled ? '已启用' : '未启用（建议配置）'],
+      ['个人登录密码（远方登录）', st.authPasswordEnabled ? '已设置' : '未设置（可选）'],
     ];
     document.getElementById('modelRows').innerHTML = rows.map(([k, v]) => '<div class="row"><span>' + k + '</span><strong>' + v + '</strong></div>').join('');
   } catch (e) {
     document.getElementById('modelRows').innerHTML = '<div class="muted">加载失败：' + String(e) + '</div>';
   }
 }
+document.getElementById('pairBtn').addEventListener('click', async () => {
+  const out = document.getElementById('testOut');
+  out.textContent = '正在生成 5 分钟一次性手机配对码…';
+  try {
+    const r = await fetch('/admin/v1/pair/create', { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok || !d.code) {
+      out.textContent = '生成失败：' + (d.error || r.status);
+      return;
+    }
+    const apiBase = location.origin.replace('flownote-admin.', 'flownote-api.');
+    const uri = 'flownote://pair?s=' + encodeURIComponent(apiBase) + '&c=' + d.code;
+    out.textContent = '手机 6 位短码（5 分钟内有效，用完即毁）：' + d.formattedCode + '\\n配对口令：' + uri;
+  } catch (e) {
+    out.textContent = '生成失败：' + String(e);
+  }
+});
 document.getElementById('genTokBtn').addEventListener('click', async () => {
   const out = document.getElementById('testOut');
   out.textContent = '正在生成并写入 AUTH_TOKEN…';

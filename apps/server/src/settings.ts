@@ -30,6 +30,7 @@ export type RuntimeSettings = {
   syncIntervalMin: number;
   syncHour: number;
   authToken: string;
+  authPasswordHash: string;
 };
 
 export type PublicSettings = {
@@ -63,6 +64,7 @@ export type PublicSettings = {
   syncIntervalMin: number;
   syncHour: number;
   authTokenEnabled: boolean;
+  authPasswordEnabled: boolean;
 };
 
 export type SettingsPatch = Partial<RuntimeSettings> & {
@@ -72,6 +74,8 @@ export type SettingsPatch = Partial<RuntimeSettings> & {
   clearImageApiKey?: boolean;
   clearAsrApiKey?: boolean;
   clearAuthToken?: boolean;
+  authPassword?: string;
+  clearAuthPassword?: boolean;
 };
 
 export type EnvSeed = {
@@ -92,6 +96,7 @@ export type EnvSeed = {
   ASR_MODEL?: string;
   LOCAL_ASR_URL?: string;
   AUTH_TOKEN?: string;
+  ADMIN_PASSWORD?: string;
   LOCK_MODEL_SETTINGS?: string;
 };
 
@@ -200,7 +205,100 @@ const SETTING_KEYS: Array<keyof RuntimeSettings> = [
   'syncIntervalMin',
   'syncHour',
   'authToken',
+  'authPasswordHash',
 ];
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.trim();
+  if (!clean || clean.length % 2 !== 0) return new Uint8Array(0);
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    const val = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+    if (!Number.isFinite(val)) return new Uint8Array(0);
+    out[i] = val;
+  }
+  return out;
+}
+
+export function timingSafeEqualStr(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  const len = Math.max(ab.length, bb.length);
+  let diff = ab.length ^ bb.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+  }
+  return diff === 0;
+}
+
+function makeAuthToken(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return 'fn_' + bytesToHex(bytes);
+}
+
+const PBKDF2_ITERS = 100000;
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ITERS },
+    key,
+    256
+  );
+  return `pbkdf2$${bytesToHex(salt)}$${bytesToHex(new Uint8Array(bits))}`;
+}
+
+export async function verifyPasswordHash(password: string, storedHash: string): Promise<boolean> {
+  const parts = storedHash.split('$');
+  if (parts.length !== 3 || parts[0] !== 'pbkdf2') return false;
+  const salt = hexToBytes(parts[1]);
+  const expectedHex = parts[2].toLowerCase();
+  if (salt.length < 8 || expectedHex.length !== 64) return false;
+  const saltCopy = new Uint8Array(salt.byteLength);
+  saltCopy.set(salt);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: saltCopy, iterations: PBKDF2_ITERS },
+    key,
+    256
+  );
+  return timingSafeEqualStr(bytesToHex(new Uint8Array(bits)), expectedHex);
+}
+
+export async function verifyAdminPassword(
+  password: string,
+  settings: RuntimeSettings,
+  envSeed?: EnvSeed
+): Promise<boolean> {
+  const input = password.trim();
+  if (!input) return false;
+  if (settings.authPasswordHash) {
+    return verifyPasswordHash(input, settings.authPasswordHash);
+  }
+  const envPass = (envSeed?.ADMIN_PASSWORD || '').trim();
+  if (!envPass) return false;
+  return timingSafeEqualStr(input, envPass);
+}
 
 function clampReviewHour(raw: unknown): number {
   const n = Number(raw);
@@ -269,6 +367,7 @@ export async function getSettings(driver: SqlDriver, envSeed?: EnvSeed): Promise
     syncIntervalMin: clampSyncInterval(map.get('syncIntervalMin') ?? 5),
     syncHour: clampReviewHour(map.get('syncHour') ?? 21),
     authToken: (map.get('authToken') || envSeed?.AUTH_TOKEN || '').trim(),
+    authPasswordHash: (map.get('authPasswordHash') || '').trim(),
   };
 }
 
@@ -305,6 +404,7 @@ export async function getPublicSettings(driver: SqlDriver, envSeed?: EnvSeed): P
     syncIntervalMin: s.syncIntervalMin,
     syncHour: s.syncHour,
     authTokenEnabled: s.authToken.length > 0,
+    authPasswordEnabled: s.authPasswordHash.length > 0 || Boolean((envSeed?.ADMIN_PASSWORD || '').trim()),
   };
 }
 
@@ -356,6 +456,18 @@ export async function updateSettings(
   } else if (typeof patch.authToken === 'string') {
     const trimmed = patch.authToken.trim();
     if (trimmed && !trimmed.includes('****')) next.authToken = trimmed;
+  }
+
+  if (patch.clearAuthPassword) {
+    next.authPasswordHash = '';
+  } else if (typeof patch.authPassword === 'string') {
+    const trimmed = patch.authPassword.trim();
+    if (trimmed.length >= 4) {
+      next.authPasswordHash = await hashPassword(trimmed);
+      if (!next.authToken) {
+        next.authToken = makeAuthToken();
+      }
+    }
   }
 
   if (typeof patch.chatBaseUrl === 'string') next.chatBaseUrl = patch.chatBaseUrl.trim().replace(/\/+$/, '');

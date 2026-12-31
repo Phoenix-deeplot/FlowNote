@@ -14,6 +14,7 @@ import type {
 } from './types';
 
 const API_BASE_KEY = 'flownote_api_base';
+const SERVER_HISTORY_KEY = 'flownote_server_history';
 
 declare global {
   interface Window {
@@ -48,11 +49,163 @@ export function getApiBaseUrl(): string {
   return envUrl ? normalizeServerUrl(envUrl) : '';
 }
 
+export function hasBakedDefaultApiBase(): boolean {
+  const envUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '';
+  return Boolean(envUrl.trim());
+}
+
+export function getBakedDefaultApiBase(): string {
+  const envUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '';
+  return envUrl ? normalizeServerUrl(envUrl) : '';
+}
+
+export function getServerHistory(): string[] {
+  try {
+    const raw = localStorage.getItem(SERVER_HISTORY_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw) as unknown;
+    return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).slice(0, 6) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addServerHistory(url: string): string[] {
+  const clean = normalizeServerUrl(url);
+  if (!clean) return getServerHistory();
+  const prev = getServerHistory().filter((u) => u !== clean);
+  const next = [clean, ...prev].slice(0, 6);
+  try {
+    localStorage.setItem(SERVER_HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
+export function parsePairingInput(raw: string): { server?: string; code?: string } {
+  const text = raw.trim();
+  if (!text) return {};
+  if (/^(flownote|https?):\/\//i.test(text) || text.includes('?s=') || text.includes('&c=')) {
+    try {
+      const normalized = text.replace(/^flownote:\/\//i, 'https://flownote.local/');
+      const u = new URL(normalized);
+      const s = u.searchParams.get('s') || '';
+      const c = (u.searchParams.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      return {
+        server: s ? normalizeServerUrl(s) : undefined,
+        code: c.length >= 4 ? c : undefined,
+      };
+    } catch {
+      // fall through
+    }
+  }
+  const bare = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (bare.length >= 4 && bare.length <= 12) {
+    return { code: bare };
+  }
+  return {};
+}
+
+function buildTargetUrl(baseUrl: string, path: string): string {
+  const clean = normalizeServerUrl(baseUrl);
+  const p = path.startsWith('/') ? path : `/${path}`;
+  return clean ? `${clean}${p}` : p;
+}
+
+export async function fetchAuthStatus(baseUrl: string): Promise<{
+  ok: boolean;
+  authTokenEnabled: boolean;
+  authPasswordEnabled: boolean;
+  version?: string;
+}> {
+  const resp = await fetch(buildTargetUrl(baseUrl, '/v1/auth/status'), {
+    signal: AbortSignal.timeout(8000),
+  });
+  const data = (await resp.json().catch(() => ({}))) as {
+    ok?: boolean;
+    authTokenEnabled?: boolean;
+    authPasswordEnabled?: boolean;
+    version?: string;
+    error?: string;
+  };
+  if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+  return {
+    ok: Boolean(data.ok),
+    authTokenEnabled: Boolean(data.authTokenEnabled),
+    authPasswordEnabled: Boolean(data.authPasswordEnabled),
+    version: data.version,
+  };
+}
+
+export async function loginWithPassword(
+  baseUrl: string,
+  password: string
+): Promise<{ ok: boolean; authToken: string; authTokenEnabled: boolean }> {
+  const resp = await fetch(buildTargetUrl(baseUrl, '/v1/auth/login'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const data = (await resp.json().catch(() => ({}))) as {
+    ok?: boolean;
+    authToken?: string;
+    authTokenEnabled?: boolean;
+    error?: string;
+  };
+  if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+  return {
+    ok: Boolean(data.ok),
+    authToken: data.authToken || '',
+    authTokenEnabled: Boolean(data.authTokenEnabled),
+  };
+}
+
+export async function createPairingCode(): Promise<{
+  ok: boolean;
+  code: string;
+  formattedCode: string;
+  expiresAt: string;
+  expiresInSec: number;
+  authTokenEnabled: boolean;
+}> {
+  return apiFetch('/v1/auth/pair/create', { method: 'POST', body: JSON.stringify({}) });
+}
+
+export async function claimPairingCode(
+  baseUrl: string,
+  code: string
+): Promise<{ ok: boolean; authToken: string; authTokenEnabled: boolean }> {
+  const resp = await fetch(buildTargetUrl(baseUrl, '/v1/auth/pair/claim'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const data = (await resp.json().catch(() => ({}))) as {
+    ok?: boolean;
+    authToken?: string;
+    authTokenEnabled?: boolean;
+    error?: string;
+  };
+  if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+  return {
+    ok: Boolean(data.ok),
+    authToken: data.authToken || '',
+    authTokenEnabled: Boolean(data.authTokenEnabled),
+  };
+}
+
 export function setApiBaseUrl(url: string): string {
   const clean = normalizeServerUrl(url);
   try {
-    if (clean) localStorage.setItem(API_BASE_KEY, clean);
-    else localStorage.removeItem(API_BASE_KEY);
+    if (clean) {
+      localStorage.setItem(API_BASE_KEY, clean);
+      addServerHistory(clean);
+    } else {
+      localStorage.removeItem(API_BASE_KEY);
+    }
   } catch {
     // ignore
   }
@@ -489,6 +642,8 @@ export async function saveSettings(patch: {
   clearImageApiKey?: boolean;
   clearAsrApiKey?: boolean;
   clearAuthToken?: boolean;
+  authPassword?: string;
+  clearAuthPassword?: boolean;
 }): Promise<{ settings: PublicSettings }> {
   return apiFetch('/v1/settings', {
     method: 'PUT',

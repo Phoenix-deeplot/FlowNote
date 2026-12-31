@@ -78,6 +78,8 @@ export function App() {
   const [exportTarget, setExportTarget] = useState<ExportTarget | null>(null);
   const [previewImgUrl, setPreviewImgUrl] = useState<string | null>(null);
   const [serverVersion, setServerVersion] = useState(0);
+  const [authNeeded, setAuthNeeded] = useState(false);
+  const autoOpenedAuthRef = useRef(false);
   const [toast, setToast] = useState('');
 
   const showToast = useCallback((msg: string) => {
@@ -118,15 +120,31 @@ export function App() {
 
   useEffect(() => {
     void (async () => {
+      if (isNativeApp() && !getApiBaseUrl()) {
+        setAuthNeeded(true);
+        if (!autoOpenedAuthRef.current) {
+          autoOpenedAuthRef.current = true;
+          setSettingsOpen(true);
+        }
+        return;
+      }
       try {
         const [msgs, st] = await Promise.all([fetchMessages(), fetchSettings()]);
         setMessages(msgs);
         setSettings(st.settings);
         setReviewHour(st.settings.reviewHour ?? 21);
         setPresets(st.presets);
+        setAuthNeeded(false);
       } catch (err) {
-        if (!isNativeApp() || getApiBaseUrl()) {
-          showToast(`连接后端失败：${err instanceof Error ? err.message : String(err)}`);
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/unauthorized|401/i.test(msg)) {
+          setAuthNeeded(true);
+          if (!autoOpenedAuthRef.current) {
+            autoOpenedAuthRef.current = true;
+            setSettingsOpen(true);
+          }
+        } else {
+          showToast(`连接后端失败：${msg}`);
         }
       }
       await refreshSideData();
@@ -513,15 +531,19 @@ export function App() {
           </header>
 
           <main className="app-main">
-            {isNativeApp() && !getApiBaseUrl() && (
+            {(authNeeded || (isNativeApp() && !getApiBaseUrl())) && (
               <div className="warn-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span>当前为 App 独立包，请先填入已部署的后端地址。</span>
+                <span>
+                  {isNativeApp() && !getApiBaseUrl()
+                    ? '需要连接后端服务，支持密码登录或扫码配对。'
+                    : '需要登录或配对以连接后端。'}
+                </span>
                 <button
                   type="button"
                   className="pill"
                   onClick={() => setSettingsOpen(true)}
                 >
-                  去填写
+                  🔐 密码登录 / 扫码连接
                 </button>
               </div>
             )}
@@ -638,6 +660,7 @@ export function App() {
           void refreshSideData();
         }}
         onServerChanged={() => {
+          setAuthNeeded(false);
           setSettings(null);
           setServerVersion((v) => v + 1);
         }}

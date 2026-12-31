@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import {
+  createPairingCode,
   downloadSyncConfigFile,
   generateBackendAuthToken,
   getApiBaseUrl,
@@ -45,6 +47,10 @@ export function BackendConfigForm({
   const [testing, setTesting] = useState(false);
   const [generatingToken, setGeneratingToken] = useState(false);
   const [generatedToken, setGeneratedToken] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [creatingPair, setCreatingPair] = useState(false);
+  const [pairInfo, setPairInfo] = useState<{ formattedCode: string; pairUri: string; qrDataUrl: string } | null>(null);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   useEffect(() => {
@@ -168,6 +174,64 @@ export function BackendConfigForm({
       authToken: generatedToken || getAuthToken(),
     });
     onToast('已导出 sync.config.json，放到 FlowNote 根目录后双击 sync-pc.bat 即可同步');
+  };
+
+  const handleSavePassword = async () => {
+    const trimmed = newPassword.trim();
+    if (trimmed.length < 4) {
+      onToast('登录密码至少需要 4 位字符');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const res = await saveSettings({ authPassword: trimmed });
+      onSaved(res.settings);
+      setNewPassword('');
+      onToast('✓ 已设置个人登录密码（远方无电脑时可在 App 直接登录）');
+    } catch (err) {
+      onToast(`设置密码失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleClearPassword = async () => {
+    setSavingPassword(true);
+    try {
+      const res = await saveSettings({ clearAuthPassword: true });
+      onSaved(res.settings);
+      onToast('已清除个人登录密码');
+    } catch (err) {
+      onToast(`清除失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleCreatePair = async () => {
+    setCreatingPair(true);
+    try {
+      const res = await createPairingCode();
+      const targetServer = getApiBaseUrl() || origin;
+      const pairUri = `flownote://pair?s=${encodeURIComponent(targetServer)}&c=${res.code}`;
+      const qrDataUrl = await QRCode.toDataURL(pairUri, { width: 200, margin: 2 });
+      setPairInfo({ formattedCode: res.formattedCode, pairUri, qrDataUrl });
+      onToast('已生成 5 分钟一次性手机配对码');
+    } catch (err) {
+      onToast(`生成配对码失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setCreatingPair(false);
+    }
+  };
+
+  const handleCopyPairUri = async () => {
+    if (!pairInfo?.pairUri) return;
+    try {
+      await navigator.clipboard.writeText(pairInfo.pairUri);
+      onToast('已复制配对口令');
+    } catch {
+      onToast('复制失败，请手动选中复制');
+    }
   };
 
   const handleClearKey = async (which: 'chat' | 'vision' | 'summary' | 'image' | 'asr') => {
@@ -417,6 +481,9 @@ export function BackendConfigForm({
           {settings.authTokenEnabled ? <em className="saved-tag">已启用</em> : <em className="empty-tag">未设置</em>}
         </div>
         <div className="modal-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+          <button type="button" className="secondary-btn" disabled={creatingPair} onClick={() => void handleCreatePair()}>
+            {creatingPair ? '生成中…' : '📱 生成手机配对码'}
+          </button>
           <button type="button" className="secondary-btn" disabled={generatingToken} onClick={() => void handleGenerateToken()}>
             {generatingToken ? '生成中…' : '一键自动生成 AUTH_TOKEN'}
           </button>
@@ -424,6 +491,39 @@ export function BackendConfigForm({
             导出 sync.config.json
           </button>
         </div>
+
+        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed rgba(24,24,27,0.12)' }}>
+          <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
+            个人登录密码（远方无电脑时 App 直接登录）{' '}
+            {settings.authPasswordEnabled ? <em className="saved-tag">已设置</em> : <em className="empty-tag">未设置</em>}
+          </div>
+          <div className="field-inline">
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder={settings.authPasswordEnabled ? '输入新密码以更新（至少 4 位）' : '设置个人登录密码（至少 4 位）'}
+            />
+            <button type="button" className="secondary-btn" disabled={savingPassword} onClick={() => void handleSavePassword()}>
+              {settings.authPasswordEnabled ? '更新密码' : '设置密码'}
+            </button>
+            {settings.authPasswordEnabled && (
+              <button type="button" className="btn-ghost" disabled={savingPassword} onClick={() => void handleClearPassword()}>
+                清除
+              </button>
+            )}
+          </div>
+        </div>
+
+        {pairInfo && (
+          <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: '#fafaf9', border: '1px solid rgba(15,118,110,0.22)', textAlign: 'center' }}>
+            <img src={pairInfo.qrDataUrl} alt="手机配对二维码" style={{ width: 170, height: 170, borderRadius: 8, background: '#fff' }} />
+            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '0.12em', color: '#0f766e', marginTop: 4 }}>{pairInfo.formattedCode}</div>
+            <div style={{ fontSize: 11.5, color: '#52525b', marginBottom: 6 }}>5 分钟内有效 · 一次性使用，用完即毁</div>
+            <button type="button" className="btn-ghost" onClick={() => void handleCopyPairUri()}>📋 复制配对口令</button>
+          </div>
+        )}
+
         {generatedToken && (
           <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(15,118,110,0.06)', border: '1px solid rgba(15,118,110,0.2)', fontSize: 12 }}>
             <div style={{ marginBottom: 4, color: '#0f766e', fontWeight: 600 }}>新令牌仅展示本次，请及时保存至 App 与 sync.config.json：</div>

@@ -22,6 +22,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import sys
 import threading
 import time
@@ -950,6 +951,66 @@ def generate_auth_token() -> str:
     return f"fn_{secrets.token_hex(24)}"
 
 
+def detect_lan_ip() -> str:
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.settimeout(1.0)
+        sock.connect(("8.8.8.8", 80))
+        ip = str(sock.getsockname()[0])
+        sock.close()
+        if ip and not ip.startswith("127."):
+            return ip
+    except Exception:
+        pass
+    try:
+        ip = socket.gethostbyname(socket.gethostname())
+        if ip and not ip.startswith("127."):
+            return ip
+    except Exception:
+        pass
+    return "127.0.0.1"
+
+
+def resolve_pair_server_url(server: str) -> str:
+    clean = server.rstrip("/")
+    parsed = urllib.parse.urlparse(clean)
+    host = (parsed.hostname or "").lower()
+    if host in ("127.0.0.1", "localhost", "::1"):
+        lan = detect_lan_ip()
+        if lan != "127.0.0.1":
+            port_part = f":{parsed.port}" if parsed.port else ""
+            path_part = parsed.path.rstrip("/")
+            return f"{parsed.scheme}://{lan}{port_part}{path_part}"
+    return clean
+
+
+def run_pair_cli(server: str, token: str) -> None:
+    pair_server = resolve_pair_server_url(server)
+    status, resp = http_request_json("POST", f"{server.rstrip('/')}/v1/auth/pair/create", payload={}, token=token)
+    if status != 200 or not resp.get("code"):
+        print(f"[error] 生成配对码失败 (HTTP {status}): {resp.get('error', resp)}", file=sys.stderr)
+        sys.exit(1)
+    code = str(resp["code"])
+    formatted = str(resp.get("formattedCode") or f"{code[:3]}-{code[3:]}")
+    pair_uri = f"flownote://pair?s={urllib.parse.quote(pair_server, safe=':/')}&c={code}"
+    print("")
+    print("=== 流记 · FlowNote 手机 5 分钟一次性配对码 ===")
+    print(f"后端地址：{pair_server}")
+    print(f"6 位短码：{formatted}（5 分钟内有效，用完即毁）")
+    print(f"配对口令：{pair_uri}")
+    print("")
+    try:
+        agent_dir = str(Path(__file__).resolve().parent)
+        if agent_dir not in sys.path:
+            sys.path.insert(0, agent_dir)
+        import qr_svg
+
+        print(qr_svg.render_qr_ascii(pair_uri))
+        print("")
+    except Exception as exc:
+        print(f"[warn] ASCII 二维码渲染失败: {exc}", file=sys.stderr)
+
+
 def find_default_config_path() -> Path | None:
     candidates = [
         Path.cwd() / "sync.config.json",
@@ -1100,6 +1161,7 @@ def main() -> None:
     parser.add_argument("--config", default="", help="JSON 配置文件路径（默认自动查找 sync.config.json）")
     parser.add_argument("--init", action="store_true", help="交互式创建或更新 sync.config.json")
     parser.add_argument("--gen-token", action="store_true", help="自动生成一个高强度 fn_... AUTH_TOKEN 并退出")
+    parser.add_argument("--pair", action="store_true", help="生成 5 分钟一次性手机配对二维码与 6 位短码")
     parser.add_argument("--server", default=None, help="后端地址（优先级高于环境变量与配置文件）")
     parser.add_argument("--out", default=None, help="本地 Markdown 投影目录")
     parser.add_argument("--token", default=None, help="可选 Bearer Token")
@@ -1158,6 +1220,10 @@ def main() -> None:
 
     if cfg_path:
         print(f"[config] 已加载 {cfg_path}（server={server}, out={out_raw}, token={'已配置' if token else '未配置'}, controlPort={control_port}）")
+
+    if args.pair:
+        run_pair_cli(server, token)
+        return
 
     out_dir = Path(out_raw)
     if watch_mode and not args.once:
